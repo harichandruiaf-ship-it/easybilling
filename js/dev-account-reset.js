@@ -17,6 +17,7 @@ import {
 import { round2 } from "./invoices.js";
 import { withLoading } from "./loading.js";
 import { showToast } from "./toast.js";
+import { confirmAction } from "./confirm-dialog.js";
 
 /** Set to `true` only in local/dev. Must be `false` for production builds. */
 export const DEV_ACCOUNT_RESET_ENABLED = true;
@@ -124,15 +125,23 @@ export function setupDevAccountResetUI({ db, getUid, onAfterReset }) {
     const uid = getUid?.();
     if (!uid) return;
 
-    const ok = window.confirm(
-      "DEV ONLY: This will permanently delete all invoices, payment ledger entries, deleted-invoice archives, quick orders, and invoice number counters for this account.\n\n" +
-        "Seller (business) settings are kept.\n\n" +
-        "Customers with any non-zero outstanding balance will be removed. Other customers are kept with balance set to ₹0.\n\n" +
-        "Continue?"
+    const ok = await confirmAction(
+      "DEV ONLY: This will permanently delete all invoices, payment ledger entries, deleted-invoice archives, quick orders, and invoice number counters for this account.\n\nSeller (business) settings are kept.\n\nCustomers with any non-zero outstanding balance will be removed. Other customers are kept with balance set to ₹0.",
+      {
+        title: "Reset account data?",
+        confirmLabel: "Continue",
+        cancelLabel: "Cancel",
+        danger: true,
+      }
     );
     if (!ok) return;
 
-    const ok2 = window.confirm("This cannot be undone. Delete all transactional data now?");
+    const ok2 = await confirmAction("This cannot be undone. Delete all transactional data now?", {
+      title: "Final confirmation",
+      confirmLabel: "Delete all data",
+      cancelLabel: "Cancel",
+      danger: true,
+    });
     if (!ok2) return;
 
     try {

@@ -24,71 +24,190 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
-  <header class="app-header">
-    <a href="#/dashboard" class="logo logo-with-mark">
-      <img class="logo-mark" src="icons/icon-192.png" alt="" width="28" height="28" decoding="async" />
-      <span>Easy Billing</span>
-    </a>
-    <nav class="nav-auth hidden" id="nav-main" aria-label="Main">
-      <a href="#/dashboard" data-nav-route="dashboard" class="nav-link" title="Billing overview and charts">
-        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        <span>Dashboard</span>
+  <div class="app-sidebar-backdrop" id="app-sidebar-backdrop" hidden></div>
+
+  <aside class="app-sidebar" id="app-sidebar" aria-label="Application">
+    <div class="app-sidebar-brand">
+      <a href="#/dashboard" class="logo logo-with-mark">
+        <img class="logo-mark" src="icons/icon-192.png" alt="" width="28" height="28" decoding="async" />
+        <span>Easy Billing</span>
       </a>
-      <a href="#/reports" data-nav-route="reports" class="nav-link" title="Period reports, charts, and exports">
-        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 6-7"/></svg>
-        <span>Reports</span>
-      </a>
-      <a href="#/quick-orders" data-nav-route="quick-orders" class="nav-link" title="Jot orders to bill later">
-        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
-        <span>Quick orders</span>
-      </a>
-      <a href="#/create" data-nav-route="create" class="nav-link" title="Create a new GST tax invoice">
-        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-        <span>New invoice</span>
-      </a>
-      <a href="#/customers" data-nav-route="customers" class="nav-link" title="Buyers and parties">
-        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <span>Customers</span>
-      </a>
-      <a href="#/history" data-nav-route="history" class="nav-link" title="Saved invoices and GST records">
-        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
-        <span>Invoices</span>
-      </a>
-      <a href="#/settings" data-nav-route="settings" class="nav-link" title="Seller GST, bank &amp; invoice terms">
-        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-        <span>Business settings</span>
-      </a>
-      <div class="nav-profile-wrap" id="nav-profile-wrap">
+      <div class="app-sidebar-brand-actions">
         <button
           type="button"
-          class="btn btn-ghost btn-nav-profile"
-          id="btn-nav-profile"
-          aria-expanded="false"
-          aria-haspopup="true"
-          aria-controls="nav-profile-dropdown"
-          title="Account"
+          class="btn btn-ghost app-sidebar-pin"
+          id="btn-sidebar-pin"
+          aria-pressed="true"
+          title="Collapse sidebar (unpin)"
+          aria-label="Collapse sidebar (unpin)"
         >
-          <svg class="nav-icon nav-icon--profile" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
+          <!-- Pinned: panel docked — click to collapse -->
+          <svg class="app-sidebar-pin-icon app-sidebar-pin-icon--pinned" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="M9 3v18" />
+            <path d="m16 15-3-3 3-3" />
           </svg>
-          <span class="visually-hidden">Account menu</span>
+          <!-- Unpinned: panel hidden — click to pin/dock -->
+          <svg class="app-sidebar-pin-icon app-sidebar-pin-icon--unpinned hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="M9 3v18" />
+            <path d="m14 9 3 3-3 3" />
+          </svg>
         </button>
-        <div class="nav-profile-dropdown hidden" id="nav-profile-dropdown" role="menu">
-          <button type="button" class="nav-profile-dropdown-item" id="nav-profile-open" role="menuitem">Profile</button>
-          <button type="button" class="nav-profile-dropdown-item nav-profile-dropdown-item--danger" id="btn-nav-signout" role="menuitem">Sign out</button>
+        <button
+          type="button"
+          class="btn btn-ghost app-sidebar-close"
+          id="btn-sidebar-close"
+          aria-label="Close menu"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <nav class="nav-auth nav-sidebar hidden" id="nav-main" aria-label="Main">
+      <div class="nav-group" data-nav-group="overview">
+        <p class="nav-group-label">Overview</p>
+        <div class="nav-sub">
+          <a href="#/dashboard" data-nav-route="dashboard" class="nav-link" title="Billing overview and charts">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Dashboard</span>
+          </a>
+          <a href="#/reports" data-nav-route="reports" class="nav-link" title="Period reports, charts, and exports">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 6-7"/></svg>
+            <span>Reports</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="nav-group" data-nav-group="billing">
+        <p class="nav-group-label">Billing</p>
+        <div class="nav-sub">
+          <a href="#/create" data-nav-route="create" class="nav-link" title="Create a new GST tax invoice">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            <span>New invoice</span>
+          </a>
+          <a href="#/history" data-nav-route="history" class="nav-link" title="Saved invoices and GST records">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+            <span>Invoices</span>
+          </a>
+          <a href="#/quick-orders" data-nav-route="quick-orders" class="nav-link" title="Jot orders to bill later">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+            <span>Quick orders</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="nav-group" data-nav-group="parties">
+        <p class="nav-group-label">Parties</p>
+        <div class="nav-sub">
+          <a href="#/customers" data-nav-route="customers" class="nav-link" title="Buyers and parties">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Customers</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="nav-group" data-nav-group="account">
+        <p class="nav-group-label">Account</p>
+        <div class="nav-sub">
+          <a href="#/settings" data-nav-route="settings" class="nav-link" title="Seller GST, bank &amp; invoice terms">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            <span>Business settings</span>
+          </a>
+          <a href="#/about" data-nav-route="about" class="nav-link" title="About Easy Billing">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>About</span>
+          </a>
+          <a href="#/help" data-nav-route="help" class="nav-link" title="Help, features, workflows, and FAQs">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Help</span>
+          </a>
+          <div class="nav-profile-wrap" id="nav-profile-wrap">
+            <button
+              type="button"
+              class="btn btn-ghost btn-nav-profile nav-link"
+              id="btn-nav-profile"
+              aria-expanded="false"
+              aria-haspopup="true"
+              aria-controls="nav-profile-dropdown"
+              title="Account"
+            >
+              <svg class="nav-icon nav-icon--profile" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span>Profile</span>
+            </button>
+            <div class="nav-profile-dropdown hidden" id="nav-profile-dropdown" role="menu">
+              <button type="button" class="nav-profile-dropdown-item" id="nav-profile-open" role="menuitem">Open profile</button>
+              <button type="button" class="nav-profile-dropdown-item nav-profile-dropdown-item--danger" id="btn-nav-signout" role="menuitem">Sign out</button>
+            </div>
+          </div>
         </div>
       </div>
     </nav>
-  </header>
+  </aside>
 
-  <nav class="app-breadcrumbs hidden" id="app-breadcrumbs" aria-label="Breadcrumb">
-    <div class="container container-wide app-breadcrumbs-inner">
-      <ol class="breadcrumb-list" id="breadcrumb-list"></ol>
-    </div>
-  </nav>
+  <div class="app-content">
+    <header class="app-header-bar" id="app-header-bar" hidden>
+      <div class="app-header-bar-inner">
+        <button
+          type="button"
+          class="btn btn-ghost app-menu-toggle"
+          id="btn-sidebar-open"
+          aria-label="Open menu"
+          aria-controls="app-sidebar"
+          aria-expanded="false"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+        <a href="#/dashboard" class="logo logo-with-mark app-header-brand" id="app-header-brand">
+          <img class="logo-mark" src="icons/icon-192.png" alt="" width="24" height="24" decoding="async" />
+          <span>Easy Billing</span>
+        </a>
+        <div class="app-global-search" id="app-global-search">
+          <label class="visually-hidden" for="global-search-input">Global search</label>
+          <span class="global-search-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </span>
+          <input
+            type="search"
+            id="global-search-input"
+            class="global-search-input"
+            placeholder="Search invoices, customers, quick orders, pages…"
+            autocomplete="off"
+            spellcheck="false"
+            aria-autocomplete="list"
+            aria-controls="global-search-results"
+            aria-expanded="false"
+            aria-haspopup="listbox"
+          />
+          <kbd class="global-search-kbd" title="Keyboard shortcut">⌘K</kbd>
+          <div
+            id="global-search-results"
+            class="global-search-results hidden"
+            role="listbox"
+            aria-label="Search results"
+          ></div>
+        </div>
+      </div>
+    </header>
 
-  <main id="app-main">
+    <nav class="app-breadcrumbs hidden" id="app-breadcrumbs" aria-label="Breadcrumb">
+      <div class="container container-wide app-breadcrumbs-inner">
+        <ol class="breadcrumb-list" id="breadcrumb-list"></ol>
+      </div>
+    </nav>
+
+    <main id="app-main">
     <p class="loading-msg" id="boot-loading">Loading…</p>
 
     <!-- Login -->
@@ -218,7 +337,13 @@
             </h1>
             <p class="login-aux">
               <span id="auth-mode-lead">Don't have an account?</span>
-              <button type="button" class="btn-auth-inline" id="btn-auth-toggle">Create an account</button>
+              <button
+                type="button"
+                class="btn-auth-inline"
+                id="btn-auth-toggle"
+                aria-haspopup="dialog"
+                aria-controls="signup-disabled-modal"
+              >Create an account</button>
             </p>
             <p class="login-aux-muted" id="login-aux-muted">It takes less than a minute.</p>
 
@@ -350,6 +475,48 @@
       </div>
     </section>
 
+    <div
+      id="signup-disabled-modal"
+      class="customer-edit-modal signup-disabled-modal hidden"
+      aria-hidden="true"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="signup-disabled-title"
+    >
+      <div class="customer-edit-backdrop" id="signup-disabled-modal-backdrop" tabindex="-1"></div>
+      <div class="customer-edit-panel card form-block signup-disabled-panel">
+        <h2 id="signup-disabled-title" class="modal-heading">
+          <span class="modal-heading-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          </span>
+          <span class="modal-heading-text">Account creation unavailable</span>
+        </h2>
+        <p>Please reach out to the admin. Right now, creating an account is disabled or regulated.</p>
+        <p class="signup-disabled-whatsapp-line">
+          WhatsApp:
+          <a
+            class="signup-disabled-whatsapp"
+            href="https://wa.me/916383154719"
+            target="_blank"
+            rel="noopener noreferrer"
+          >6383154719</a>
+        </p>
+        <div class="btn-row wrap">
+          <a
+            class="btn btn-primary signup-disabled-whatsapp-btn"
+            href="https://wa.me/916383154719"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Chat on WhatsApp</a>
+          <button type="button" class="btn btn-secondary" id="btn-signup-disabled-close">Close</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Dashboard -->
     <section id="view-dashboard" class="view container container-wide" hidden>
       <h1 class="dashboard-page-title page-title">
@@ -357,6 +524,12 @@
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
         </span>
         <span class="page-title-text">Billing dashboard</span>
+        <span class="info-tip">
+          <button type="button" class="info-tip-btn" aria-label="About the billing dashboard" aria-expanded="false" aria-controls="tip-dashboard-page">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          </button>
+          <span class="info-tip-panel" id="tip-dashboard-page" role="tooltip">Revenue, receivables, payment mix, and trends for your GST invoices. Use the Overview <span aria-hidden="true">ⓘ</span> icons for metric details. More in <a href="#/help/help-dashboard">Help · Dashboard</a>.</span>
+        </span>
       </h1>
       <p class="page-quick-links muted small">
         <a href="#/create" class="text-link">New GST invoice</a>
@@ -379,6 +552,12 @@
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 6-7"/></svg>
         </span>
         <span class="page-title-text">Reports</span>
+        <span class="info-tip">
+          <button type="button" class="info-tip-btn" aria-label="About reports" aria-expanded="false" aria-controls="tip-reports-page">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          </button>
+          <span class="info-tip-panel" id="tip-reports-page" role="tooltip">Period-scoped GST totals, charts, and PDF/CSV export. Choose a preset or custom dates, then refresh. More in <a href="#/help/help-reports">Help · Reports</a>.</span>
+        </span>
       </h1>
       <p class="page-quick-links muted small">
         <a href="#/dashboard" class="text-link">Dashboard</a>
@@ -455,10 +634,13 @@
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
         </span>
         <span class="page-title-text">Quick orders</span>
+        <span class="info-tip">
+          <button type="button" class="info-tip-btn" aria-label="About quick orders" aria-expanded="false" aria-controls="tip-qo-page">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          </button>
+          <span class="info-tip-panel" id="tip-qo-page" role="tooltip">Capture phone or message orders here instead of paper. Open reminders stay on the dashboard until you create a GST invoice. More in <a href="#/help/help-qo">Help · Quick orders</a>.</span>
+        </span>
       </h1>
-      <p class="muted">
-        When someone places an order by phone or message, capture it here instead of paper. Open reminders on the dashboard until you create a GST invoice.
-      </p>
       <p class="page-quick-links muted small">
         <a href="#/dashboard" class="text-link">Dashboard</a>
         <span class="page-quick-sep" aria-hidden="true">·</span>
@@ -554,8 +736,13 @@
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
         </span>
         <span class="page-title-text">Business &amp; GST settings</span>
+        <span class="info-tip">
+          <button type="button" class="info-tip-btn" aria-label="About business settings" aria-expanded="false" aria-controls="tip-settings-page">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          </button>
+          <span class="info-tip-panel" id="tip-settings-page" role="tooltip">Seller details, tax rates, and bank info printed on every GST invoice. Account period (India FY) is applied automatically from each invoice date. Full guide: <a href="#/help/help-settings">Help · Business settings</a>.</span>
+        </span>
       </h1>
-      <p class="muted">Seller details, tax rates, and bank info printed on every GST invoice.</p>
       <p class="page-quick-links muted small">
         <a href="#/create" class="text-link">New GST invoice</a>
         <span class="page-quick-sep" aria-hidden="true">·</span>
@@ -570,11 +757,15 @@
           Business / seller name
           <input type="text" id="set-name" required maxlength="200" />
         </label>
-        <p class="muted small settings-field-hint" role="note">
-          <strong>Account period on invoices</strong> — The signatory line prints
-          <strong>For … A/c YYYY–YYYY</strong> using the <strong>India financial year (Apr–Mar)</strong> from each invoice’s
-          <strong>invoice date</strong>, same as the suffix in the invoice number (e.g. <strong>1/2026-2027</strong>). This is computed
-          automatically; it is not a separate setting.
+        <p class="settings-account-period-tip muted small">
+          <span class="settings-label-row">Account period on invoices
+            <span class="info-tip">
+              <button type="button" class="info-tip-btn" aria-label="About account period on invoices" aria-expanded="false" aria-controls="tip-settings-fy">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              </button>
+              <span class="info-tip-panel" id="tip-settings-fy" role="tooltip">The signatory line prints <strong>For … A/c YYYY–YYYY</strong> using the India financial year (Apr–Mar) from each invoice’s date, same as the suffix in the invoice number (e.g. <strong>1/2026-2027</strong>). Computed automatically; not a separate setting.</span>
+            </span>
+          </span>
         </p>
         <label>
           Address
@@ -1022,8 +1213,13 @@
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </span>
         <span class="page-title-text">Customer directory</span>
+        <span class="info-tip">
+          <button type="button" class="info-tip-btn" aria-label="About customers" aria-expanded="false" aria-controls="tip-customers-page">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          </button>
+          <span class="info-tip-panel" id="tip-customers-page" role="tooltip">Saved buyers and parties — pick them when billing, or register a new customer below. Record payments and track outstanding here. More in <a href="#/help/help-customers">Help · Customers</a>.</span>
+        </span>
       </h1>
-      <p class="muted">Saved buyers and parties — pick them when billing, or register a new customer below.</p>
       <p class="page-quick-links muted small">
         <a href="#/create" class="text-link">New GST invoice</a>
         <span class="page-quick-sep" aria-hidden="true">·</span>
@@ -1355,8 +1551,13 @@
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
         </span>
         <span class="page-title-text">Invoice register</span>
+        <span class="info-tip">
+          <button type="button" class="info-tip-btn" aria-label="About invoice register" aria-expanded="false" aria-controls="tip-history-page">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          </button>
+          <span class="info-tip-panel" id="tip-history-page" role="tooltip">Search, filter, and export GST invoices saved to your account. Open any row to view, print, or edit. More in <a href="#/help/help-history">Help · Invoice register</a>.</span>
+        </span>
       </h1>
-      <p class="muted">Search, filter, and export GST invoices saved to your account.</p>
       <p class="page-quick-links muted small">
         <a href="#/create" class="text-link">New GST invoice</a>
         <span class="page-quick-sep" aria-hidden="true">·</span>
@@ -1579,20 +1780,78 @@
       </p>
       <div id="invoice-print-root" class="invoice-print-outer"></div>
     </section>
+
+    <!-- About -->
+    <section id="view-about" class="view container container-wide docs-view" hidden></section>
+
+    <!-- Help -->
+    <section id="view-help" class="view container container-wide docs-view" hidden></section>
   </main>
 
-  <footer class="app-footer muted small">
-    <span class="app-footer-brand">Easy Billing — GST billing &amp; invoicing</span>
-    <span class="app-footer-nav hidden" id="footer-quick-nav" aria-label="Quick links">
-      <a href="#/dashboard" class="footer-nav-link"><svg class="footer-nav-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</a>
-      <a href="#/reports" class="footer-nav-link"><svg class="footer-nav-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 6-7"/></svg>Reports</a>
-      <a href="#/quick-orders" class="footer-nav-link"><svg class="footer-nav-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Quick orders</a>
-      <a href="#/create" class="footer-nav-link"><svg class="footer-nav-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>New invoice</a>
-      <a href="#/history" class="footer-nav-link"><svg class="footer-nav-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>Invoices</a>
-      <a href="#/customers" class="footer-nav-link"><svg class="footer-nav-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Customers</a>
-      <a href="#/settings" class="footer-nav-link"><svg class="footer-nav-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>Settings</a>
-    </span>
+  <footer class="app-footer" id="app-footer">
+    <div class="app-footer-inner container container-wide">
+      <div class="app-footer-grid">
+        <div class="app-footer-col app-footer-col--brand">
+          <a href="#/dashboard" class="logo logo-with-mark app-footer-logo">
+            <img class="logo-mark" src="icons/icon-192.png" alt="" width="28" height="28" decoding="async" />
+            <span>Easy Billing</span>
+          </a>
+          <p class="app-footer-tagline">
+            GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.
+          </p>
+          <p class="app-footer-meta muted small">
+            App version <span id="footer-app-version">1.0.0</span>
+          </p>
+        </div>
+
+        <div class="app-footer-col" id="footer-quick-nav">
+          <h2 class="app-footer-heading">Product</h2>
+          <ul class="app-footer-links">
+            <li><a href="#/dashboard">Dashboard</a></li>
+            <li><a href="#/reports">Reports</a></li>
+            <li><a href="#/create">New invoice</a></li>
+            <li><a href="#/history">Invoice register</a></li>
+            <li><a href="#/quick-orders">Quick orders</a></li>
+            <li><a href="#/customers">Customers</a></li>
+            <li><a href="#/settings">Business settings</a></li>
+          </ul>
+        </div>
+
+        <div class="app-footer-col">
+          <h2 class="app-footer-heading">Support</h2>
+          <ul class="app-footer-links">
+            <li>
+              <a href="https://wa.me/916383154719" target="_blank" rel="noopener noreferrer">WhatsApp · 6383154719</a>
+            </li>
+            <li><a href="#/help">Help centre</a></li>
+            <li><a href="#/about">About Easy Billing</a></li>
+            <li><a href="#/settings">Seller &amp; GST profile</a></li>
+            <li><span class="app-footer-note">Account creation is admin-regulated.</span></li>
+          </ul>
+        </div>
+
+        <div class="app-footer-col">
+          <h2 class="app-footer-heading">About</h2>
+          <ul class="app-footer-links">
+            <li><a href="#/about">Product overview</a></li>
+            <li><span class="app-footer-note">Tax invoices with CGST / SGST / IGST</span></li>
+            <li><span class="app-footer-note">Customer outstanding &amp; payments</span></li>
+            <li><span class="app-footer-note">PDF download &amp; print-ready invoices</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="app-footer-bottom">
+        <p class="app-footer-copyright">
+          © <span id="footer-copyright-year">2026</span> Easy Billing. All rights reserved.
+        </p>
+        <p class="app-footer-legal muted small">
+          Easy Billing helps you prepare GST-style invoices. Verify tax rates, GSTIN, and filings with your advisor before submitting returns.
+        </p>
+      </div>
+    </div>
   </footer>
+  </div>
 
   <div id="app-loading-overlay" class="app-loading-overlay hidden" aria-hidden="true" role="status">
     <div class="app-loading-panel">

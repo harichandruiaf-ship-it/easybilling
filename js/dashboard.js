@@ -12,6 +12,8 @@ import {
 import { listCustomers } from "./customers.js";
 import { listOpenQuickOrders, getQuickOrderById, markQuickOrderDone } from "./quick-orders.js";
 import { showToast } from "./toast.js";
+import { confirmAction } from "./confirm-dialog.js";
+import { infoTipHtml } from "./info-tip.js";
 import { computeAnalytics } from "./dashboard-analytics.js";
 
 const Chart = globalThis.Chart;
@@ -92,32 +94,25 @@ function paintDashboardAnalytics(root) {
 
   slot.innerHTML = `
       <div class="dashboard-grid">
-        <article class="dashboard-chart-card card" data-dashboard-detail="payment-count" tabindex="0" role="button">
-          <span class="dashboard-chart-hint">Click to expand</span>
+        <article class="dashboard-chart-card card" data-dashboard-detail="payment-count" tabindex="0" role="button" title="Click to expand">
           <div class="dashboard-chart-canvas"><canvas id="chart-payment-count" height="220"></canvas></div>
         </article>
-        <article class="dashboard-chart-card card" data-dashboard-detail="payment-amount" tabindex="0" role="button">
-          <span class="dashboard-chart-hint">Click to expand</span>
+        <article class="dashboard-chart-card card" data-dashboard-detail="payment-amount" tabindex="0" role="button" title="Click to expand">
           <div class="dashboard-chart-canvas"><canvas id="chart-payment-amount" height="220"></canvas></div>
         </article>
-        <article class="dashboard-chart-card card dashboard-chart-card--wide" data-dashboard-detail="monthly" tabindex="0" role="button">
-          <span class="dashboard-chart-hint">Click to expand</span>
+        <article class="dashboard-chart-card card dashboard-chart-card--wide" data-dashboard-detail="monthly" tabindex="0" role="button" title="Click to expand">
           <div class="dashboard-chart-canvas dashboard-chart-canvas--wide"><canvas id="chart-monthly" height="260"></canvas></div>
         </article>
-        <article class="dashboard-chart-card card dashboard-chart-card--wide" data-dashboard-detail="daily" tabindex="0" role="button">
-          <span class="dashboard-chart-hint">Click to expand</span>
+        <article class="dashboard-chart-card card dashboard-chart-card--wide" data-dashboard-detail="daily" tabindex="0" role="button" title="Click to expand">
           <div class="dashboard-chart-canvas dashboard-chart-canvas--wide"><canvas id="chart-daily" height="240"></canvas></div>
         </article>
-        <article class="dashboard-chart-card card" data-dashboard-detail="customers" tabindex="0" role="button">
-          <span class="dashboard-chart-hint">Click to expand</span>
+        <article class="dashboard-chart-card card" data-dashboard-detail="customers" tabindex="0" role="button" title="Click to expand">
           <div class="dashboard-chart-canvas"><canvas id="chart-customers" height="280"></canvas></div>
         </article>
-        <article class="dashboard-chart-card card" data-dashboard-detail="tax" tabindex="0" role="button">
-          <span class="dashboard-chart-hint">Click to expand</span>
+        <article class="dashboard-chart-card card" data-dashboard-detail="tax" tabindex="0" role="button" title="Click to expand">
           <div class="dashboard-chart-canvas"><canvas id="chart-tax" height="220"></canvas></div>
         </article>
-        <article class="dashboard-chart-card card dashboard-chart-card--wide" data-dashboard-detail="methods" tabindex="0" role="button">
-          <span class="dashboard-chart-hint">Click to expand</span>
+        <article class="dashboard-chart-card card dashboard-chart-card--wide" data-dashboard-detail="methods" tabindex="0" role="button" title="Click to expand">
           <div class="dashboard-chart-canvas dashboard-chart-canvas--wide"><canvas id="chart-methods" height="220"></canvas></div>
         </article>
       </div>`;
@@ -311,6 +306,12 @@ function ensureDashboardQuickOrderModalWired() {
     const id = modal?.dataset?.currentQoId;
     const { db, uid } = lastDashboardMount;
     if (!id || !db || !uid) return;
+    const ok = await confirmAction("Mark this quick order as done? It will be removed from reminders.", {
+      title: "Mark order done?",
+      confirmLabel: "Mark done",
+      cancelLabel: "Cancel",
+    });
+    if (!ok) return;
     try {
       await markQuickOrderDone(db, id, uid);
       showToast("Marked as done.");
@@ -782,7 +783,12 @@ export async function mountDashboard(db, uid) {
 
   root.innerHTML = `${quickStrip}
     <div class="dashboard-toolbar">
-      <p class="muted dashboard-lead">GST billing overview — revenue, receivables, payment mix, and trends. Click any card or chart for the full breakdown. Invoice metrics below use the last <strong>${DASHBOARD_INVOICE_LOOKBACK_MONTHS}</strong> months; customer outstanding is live from your directory. Use <a href="#/history">Invoice register</a> for the full list.</p>
+      <div class="dashboard-toolbar-head">
+        <h2 class="dashboard-section-title">Overview ${infoTipHtml(
+          `GST billing overview — revenue, receivables, payment mix, and trends. Click any card or chart for the full breakdown. Invoice metrics use the last <strong>${DASHBOARD_INVOICE_LOOKBACK_MONTHS}</strong> months; customer outstanding is live from your directory. Open <a href="#/history">Invoice register</a> for the full list. More in <a href="#/help/help-dashboard">Help</a>.`,
+          { label: "About this dashboard" }
+        )}</h2>
+      </div>
       <div class="btn-row wrap">
         <a class="btn btn-primary" href="#/create">New GST invoice</a>
         <a class="btn btn-secondary" href="#/quick-orders">Quick order</a>
@@ -794,10 +800,12 @@ export async function mountDashboard(db, uid) {
 
     <div class="dashboard-fy-bar card">
       <label class="dashboard-fy-label">
-        Account period (India FY)
+        <span class="dashboard-fy-label-row">Account period (India FY) ${infoTipHtml(
+          `Optional: limit KPIs and charts to one financial year (Apr–Mar). Same rule as the invoice number suffix. Data is still only the last <strong>${DASHBOARD_INVOICE_LOOKBACK_MONTHS}</strong> months of invoices.`,
+          { label: "About account period filter" }
+        )}</span>
         <select id="dashboard-account-period" autocomplete="off">${fyOpts}</select>
       </label>
-      <p class="muted small dashboard-fy-hint">Optional: limit KPIs and charts to one financial year (Apr–Mar). Same rule as the invoice number suffix. Data is still only the last <strong>${DASHBOARD_INVOICE_LOOKBACK_MONTHS}</strong> months of invoices.</p>
     </div>
 
     <div class="dashboard-kpi-strip" data-dashboard-detail="kpis" role="button" tabindex="0" title="Click for full metrics"></div>
@@ -817,6 +825,7 @@ export async function mountDashboard(db, uid) {
   }
 
   root.onclick = (e) => {
+    if (e.target.closest(".info-tip")) return;
     const dismiss = e.target.closest(".dashboard-qo-dismiss");
     if (dismiss) {
       e.preventDefault();
@@ -825,6 +834,12 @@ export async function mountDashboard(db, uid) {
       const { db: d, uid: u } = lastDashboardMount;
       if (!id || !d || !u) return;
       (async () => {
+        const ok = await confirmAction("Mark this quick order as done? It will be removed from reminders.", {
+          title: "Mark order done?",
+          confirmLabel: "Mark done",
+          cancelLabel: "Cancel",
+        });
+        if (!ok) return;
         try {
           await markQuickOrderDone(d, id, u);
           showToast("Marked as done.");

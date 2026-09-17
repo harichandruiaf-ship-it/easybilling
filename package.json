@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "node scripts/dev-server.mjs",
     "test": "node --test tests/invoice-math.test.mjs",
     "docs:pdf": "node scripts/build-docs-pdf.mjs"
   },

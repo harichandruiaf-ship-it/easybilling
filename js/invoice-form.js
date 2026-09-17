@@ -1,6 +1,7 @@
 import { computeTotals, computeTotalsInterState, round2, roundOffRupee } from "./invoices.js";
 import { withLoading } from "./loading.js";
 import { showValidationToast } from "./toast.js";
+import { confirmAction } from "./confirm-dialog.js";
 
 const GSTIN_REGEX = /^([0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1})$/;
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
@@ -403,11 +404,16 @@ export function initInvoiceForm(opts) {
   document.getElementById("inv-consignee-same").addEventListener("change", toggleConsigneeField);
 
   document.querySelectorAll('input[name="inv-supply-type"]').forEach((el) => {
-    el.addEventListener("change", () => {
+    el.addEventListener("change", async () => {
       const now = getSupplyType();
       if (isEditingInvoice() && now !== baselineSupplyForEdit) {
-        const ok = window.confirm(
-          "Changing between intra-state (CGST+SGST) and inter-state (IGST) recalculates tax on this invoice. Continue?"
+        const ok = await confirmAction(
+          "Changing between intra-state (CGST+SGST) and inter-state (IGST) recalculates tax on this invoice. Continue?",
+          {
+            title: "Change tax type?",
+            confirmLabel: "Continue",
+            cancelLabel: "Cancel",
+          }
         );
         if (!ok) {
           const revert = document.querySelector(

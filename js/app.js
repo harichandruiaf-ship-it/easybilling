@@ -58,6 +58,7 @@ import {
 import { APP_VERSION } from "./app-version.js";
 import { withLoading, showLoading, hideLoading } from "./loading.js";
 import { showToast, showValidationToast } from "./toast.js";
+import { confirmAction } from "./confirm-dialog.js";
 import {
   mountDashboard,
   closeDashboardDetail,
@@ -65,6 +66,9 @@ import {
   invalidateDashboardCachesForDevReset,
 } from "./dashboard.js";
 import { setupDevAccountResetUI } from "./dev-account-reset.js";
+import { mountAboutPage, mountHelpPage } from "./docs-pages.js";
+import { setupGlobalSearch, setGlobalSearchVisible } from "./global-search.js";
+import { setupInfoTips } from "./info-tip.js";
 import {
   getQuickOrderById,
   listOpenQuickOrders,
@@ -100,6 +104,8 @@ const APP_NAME = "Easy Billing";
 
 const bootEl = document.getElementById("boot-loading");
 const navMain = document.getElementById("nav-main");
+/** @type {{ invalidate: () => void } | null} */
+let globalSearchApi = null;
 
 const views = {
   login: document.getElementById("view-login"),
@@ -107,6 +113,8 @@ const views = {
   reports: document.getElementById("view-reports"),
   quickOrders: document.getElementById("view-quick-orders"),
   settings: document.getElementById("view-settings"),
+  about: document.getElementById("view-about"),
+  help: document.getElementById("view-help"),
   create: document.getElementById("view-create"),
   customers: document.getElementById("view-customers"),
   history: document.getElementById("view-history"),
@@ -932,11 +940,15 @@ async function route() {
 
     if (shouldForceLoginView(currentUser)) {
       navMain?.classList.add("hidden");
+      setGlobalSearchVisible(false);
+      closeAppSidebar();
       showView("login");
       return;
     }
 
     navMain?.classList.remove("hidden");
+    setGlobalSearchVisible(true);
+    closeAppSidebar();
 
     if (r === "login") {
       window.location.hash = "#/dashboard";
@@ -946,6 +958,18 @@ async function route() {
     if (r === "settings") {
       showView("settings");
       await runRouteStep("settings", () => withLoading(() => fillSettingsForm(), "Loading settings…"));
+      return;
+    }
+
+    if (r === "about") {
+      showView("about");
+      mountAboutPage();
+      return;
+    }
+
+    if (r === "help") {
+      showView("help");
+      mountHelpPage(id);
       return;
     }
 
@@ -984,7 +1008,14 @@ async function route() {
               if (isInvoiceStatusPaid(inv)) {
                 if (suppressPaidInvoiceEditWarning) {
                   suppressPaidInvoiceEditWarning = false;
-                } else if (!window.confirm(PAID_INVOICE_EDIT_WARNING)) {
+                } else if (
+                  !(await confirmAction(PAID_INVOICE_EDIT_WARNING, {
+                    title: "Edit paid invoice?",
+                    confirmLabel: "Edit anyway",
+                    cancelLabel: "Cancel",
+                    danger: true,
+                  }))
+                ) {
                   window.location.hash = `#/invoice/${encodeURIComponent(editId)}`;
                   return;
                 }
@@ -1282,11 +1313,43 @@ function setupAuthForm() {
     syncConfirmToggleUi();
   }
 
-  btnToggle.addEventListener("click", () => {
-    authModeSignIn = !authModeSignIn;
-    if (authModeSignIn) clearSignupFields();
+  function closeSignupDisabledModal() {
+    const modal = document.getElementById("signup-disabled-modal");
+    if (!modal) return;
+    modal.classList.add("hidden");
+    modal.setAttribute("aria-hidden", "true");
+    btnToggle?.focus();
+  }
+
+  function openSignupDisabledModal() {
+    const modal = document.getElementById("signup-disabled-modal");
+    if (!modal) return;
+    authModeSignIn = true;
+    clearSignupFields();
     err.textContent = "";
     syncAuthModeUi();
+    modal.classList.remove("hidden");
+    modal.setAttribute("aria-hidden", "false");
+    document.getElementById("btn-signup-disabled-close")?.focus();
+  }
+
+  btnToggle.addEventListener("click", () => {
+    openSignupDisabledModal();
+  });
+
+  document.getElementById("signup-disabled-modal-backdrop")?.addEventListener("click", () => {
+    closeSignupDisabledModal();
+  });
+  document.getElementById("btn-signup-disabled-close")?.addEventListener("click", () => {
+    closeSignupDisabledModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const modal = document.getElementById("signup-disabled-modal");
+    if (modal && !modal.classList.contains("hidden")) {
+      e.preventDefault();
+      closeSignupDisabledModal();
+    }
   });
 
   forgotBtn?.addEventListener("click", async () => {
@@ -1319,6 +1382,11 @@ function setupAuthForm() {
     const password = document.getElementById("auth-password").value;
 
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+    if (!authModeSignIn) {
+      openSignupDisabledModal();
+      return;
+    }
 
     if (authModeSignIn) {
       if (!email) {
@@ -1466,7 +1534,16 @@ async function hardRefreshApp() {
 function setupSettingsHardRefresh() {
   const verEl = document.getElementById("settings-app-version-value");
   if (verEl) verEl.textContent = APP_VERSION;
-  document.getElementById("btn-settings-hard-refresh")?.addEventListener("click", () => {
+  document.getElementById("btn-settings-hard-refresh")?.addEventListener("click", async () => {
+    const ok = await confirmAction(
+      "Reload the app and clear cached files? Unsaved form data on this page may be lost.",
+      {
+        title: "Hard refresh app?",
+        confirmLabel: "Refresh now",
+        cancelLabel: "Cancel",
+      }
+    );
+    if (!ok) return;
     showToast("Refreshing app…", { type: "info" });
     void hardRefreshApp();
   });
@@ -1498,6 +1575,13 @@ function setupSettingsForm() {
       showValidationToast("CGST and SGST must be between 0 and 100.", { errEl });
       return;
     }
+
+    const okSave = await confirmAction("Save these business and GST settings?", {
+      title: "Save settings?",
+      confirmLabel: "Save settings",
+      cancelLabel: "Cancel",
+    });
+    if (!okSave) return;
 
     try {
       await withLoading(
@@ -1665,6 +1749,19 @@ function setupInvoicePreviewModal() {
       showToast("Preview expired. Close and use Preview invoice again.", { type: "error" });
       return;
     }
+    const isEdit = Boolean(editingInvoiceId);
+    const ok = await confirmAction(
+      isEdit
+        ? "Save these changes to the invoice? Customer outstanding will be updated if totals changed."
+        : "Generate this GST invoice? Invoice number and date will be assigned and it will be saved.",
+      {
+        title: isEdit ? "Save invoice changes?" : "Generate invoice?",
+        confirmLabel: isEdit ? "Save changes" : "Generate invoice",
+        cancelLabel: "Cancel",
+      }
+    );
+    if (!ok) return;
+
     const payload = pendingInvoicePayload;
 
     btnGen.disabled = true;
@@ -1705,6 +1802,7 @@ function setupInvoicePreviewModal() {
             invoiceFormApi.setTaxRates(s.cgstPercent, s.sgstPercent);
           }
           showToast(`Invoice ${invoiceNumber} updated.`);
+          bumpGlobalSearchIndex();
           window.location.hash = `#/invoice/${savedId}`;
         } else {
           const { id, invoiceNumber } = await saveInvoice(db, currentUser.uid, full);
@@ -1721,6 +1819,7 @@ function setupInvoicePreviewModal() {
             invoiceFormApi.setTaxRates(s.cgstPercent, s.sgstPercent);
           }
           showToast(`Invoice ${invoiceNumber} saved successfully.`);
+          bumpGlobalSearchIndex();
           window.location.hash = `#/invoice/${id}`;
         }
       }, editingInvoiceId ? "Saving changes…" : "Saving invoice…");
@@ -2505,7 +2604,16 @@ function setupCustomerPaymentModal() {
     const txId = revokeBtn.dataset?.payRevoke;
     if (!txId) return;
 
-    if (!window.confirm("Revoke this payment? Invoice balances and outstanding will be restored.")) return;
+    if (
+      !(await confirmAction("Revoke this payment? Invoice balances and outstanding will be restored.", {
+        title: "Revoke payment?",
+        confirmLabel: "Revoke payment",
+        cancelLabel: "Cancel",
+        danger: true,
+      }))
+    ) {
+      return;
+    }
     try {
       await withLoading(
         () =>
@@ -2557,6 +2665,16 @@ function setupCustomerPaymentModal() {
       }
     }
 
+    const okPay = await confirmAction(
+      `Record payment of ₹ ${amt.toFixed(2)} for this customer? Outstanding balances will be updated.`,
+      {
+        title: "Record payment?",
+        confirmLabel: "Record payment",
+        cancelLabel: "Cancel",
+      }
+    );
+    if (!okPay) return;
+
     try {
       await withLoading(
         () =>
@@ -2571,6 +2689,7 @@ function setupCustomerPaymentModal() {
         "Saving payment…"
       );
       showToast("Payment recorded.");
+      bumpGlobalSearchIndex();
       closeCustomerPaymentModal();
       await renderCustomersPage();
     } catch (ex) {
@@ -2699,8 +2818,10 @@ function setupCustomerEditModal() {
           } catch (_) {
             showToast("Customer added.");
           }
+          bumpGlobalSearchIndex();
         } else {
           showToast("Customer added.");
+          bumpGlobalSearchIndex();
         }
         await renderCustomersPage();
       } catch (ex) {
@@ -2715,6 +2836,7 @@ function setupCustomerEditModal() {
         "Saving…"
       );
       showToast("Customer updated successfully.");
+      bumpGlobalSearchIndex();
       closeCustomerEditModal();
       await renderCustomersPage();
     } catch (ex) {
@@ -3022,13 +3144,21 @@ function renderCustomersListFromCache() {
   listEl.querySelectorAll(".btn-del-customer").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const cid = btn.getAttribute("data-id");
-      if (!cid || !confirm("Delete this customer from the list?")) return;
+      if (!cid) return;
+      const ok = await confirmAction("Delete this customer from the list? This cannot be undone.", {
+        title: "Delete customer?",
+        confirmLabel: "Delete",
+        cancelLabel: "Cancel",
+        danger: true,
+      });
+      if (!ok) return;
       try {
         await withLoading(async () => {
           await deleteCustomer(db, cid);
           await renderCustomersPage();
         }, "Deleting…");
         showToast("Customer deleted successfully.");
+        bumpGlobalSearchIndex();
       } catch (ex) {
         showToast(firestorePermissionHint(ex) || ex.message || "Could not delete customer.", { type: "error" });
       }
@@ -3167,9 +3297,11 @@ function setupQuickOrdersPage() {
           "Saving…"
         );
         showToast("Quick order updated.");
+        bumpGlobalSearchIndex();
       } else {
         await withLoading(() => addQuickOrder(db, currentUser.uid, payload), "Saving…");
         showToast("Quick order saved — it will show on your dashboard until you invoice or mark done.");
+        bumpGlobalSearchIndex();
       }
       qoResetForm();
       await renderQuickOrdersPage();
@@ -3272,6 +3404,12 @@ function renderQuickOrdersListFromCache() {
     btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-id");
       if (!id) return;
+      const ok = await confirmAction("Mark this quick order as done? It will be removed from reminders.", {
+        title: "Mark order done?",
+        confirmLabel: "Mark done",
+        cancelLabel: "Cancel",
+      });
+      if (!ok) return;
       try {
         await withLoading(() => markQuickOrderDone(db, id, currentUser.uid), "Updating…");
         showToast("Marked done — removed from reminders.");
@@ -3284,7 +3422,14 @@ function renderQuickOrdersListFromCache() {
   listEl.querySelectorAll(".btn-qo-del").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-id");
-      if (!id || !confirm("Delete this quick order?")) return;
+      if (!id) return;
+      const ok = await confirmAction("Delete this quick order? This cannot be undone.", {
+        title: "Delete quick order?",
+        confirmLabel: "Delete",
+        cancelLabel: "Cancel",
+        danger: true,
+      });
+      if (!ok) return;
       try {
         await withLoading(() => deleteQuickOrder(db, id, currentUser.uid), "Deleting…");
         showToast("Deleted.");
@@ -3382,6 +3527,10 @@ async function renderHistory() {
   applyHistoryFilters();
 }
 
+function bumpGlobalSearchIndex() {
+  globalSearchApi?.invalidate?.();
+}
+
 function escapeHtml(s) {
   return String(s)
     .replace(/&/g, "&amp;")
@@ -3418,10 +3567,93 @@ function updateNavActive(routeName) {
   const nav = document.getElementById("nav-main");
   if (!nav) return;
   nav.querySelectorAll("[data-nav-route]").forEach((el) => el.classList.remove("nav-link--active"));
+  nav.querySelectorAll(".nav-group").forEach((el) => el.classList.remove("nav-group--active"));
   if (!routeName) return;
   const key = routeName === "invoice" || routeName === "invoice-deleted" ? "history" : routeName;
   const link = nav.querySelector(`[data-nav-route="${key}"]`);
-  if (link) link.classList.add("nav-link--active");
+  if (link) {
+    link.classList.add("nav-link--active");
+    link.closest(".nav-group")?.classList.add("nav-group--active");
+  }
+}
+
+const SIDEBAR_PINNED_KEY = "easybilling_sidebar_pinned";
+
+function isDesktopNavLayout() {
+  return window.matchMedia("(min-width: 901px)").matches;
+}
+
+function isSidebarPinned() {
+  try {
+    const saved = localStorage.getItem(SIDEBAR_PINNED_KEY);
+    if (saved === null) return true;
+    return saved !== "0";
+  } catch {
+    return true;
+  }
+}
+
+function setSidebarPinned(pinned) {
+  try {
+    localStorage.setItem(SIDEBAR_PINNED_KEY, pinned ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
+  syncSidebarPinUi(pinned);
+  if (pinned) closeAppSidebar();
+}
+
+function syncSidebarPinUi(pinned = isSidebarPinned()) {
+  document.body.classList.toggle("sidebar-unpinned", !pinned);
+  const pinBtn = document.getElementById("btn-sidebar-pin");
+  if (!pinBtn) return;
+  pinBtn.setAttribute("aria-pressed", pinned ? "true" : "false");
+  const label = pinned ? "Collapse sidebar (unpin)" : "Pin sidebar open";
+  pinBtn.setAttribute("aria-label", label);
+  pinBtn.title = label;
+  const pinnedIcon = pinBtn.querySelector(".app-sidebar-pin-icon--pinned");
+  const unpinnedIcon = pinBtn.querySelector(".app-sidebar-pin-icon--unpinned");
+  pinnedIcon?.classList.toggle("hidden", !pinned);
+  unpinnedIcon?.classList.toggle("hidden", pinned);
+}
+
+function isSidebarOverlayMode() {
+  return !isDesktopNavLayout() || !isSidebarPinned();
+}
+
+function closeAppSidebar() {
+  document.body.classList.remove("sidebar-open");
+  const backdrop = document.getElementById("app-sidebar-backdrop");
+  const openBtn = document.getElementById("btn-sidebar-open");
+  if (backdrop) backdrop.hidden = true;
+  if (openBtn) openBtn.setAttribute("aria-expanded", "false");
+  closeNavProfileDropdown();
+}
+
+function openAppSidebar() {
+  document.body.classList.add("sidebar-open");
+  const backdrop = document.getElementById("app-sidebar-backdrop");
+  const openBtn = document.getElementById("btn-sidebar-open");
+  if (backdrop) backdrop.hidden = false;
+  if (openBtn) openBtn.setAttribute("aria-expanded", "true");
+}
+
+function setupAppSidebar() {
+  syncSidebarPinUi();
+  document.getElementById("btn-sidebar-open")?.addEventListener("click", () => openAppSidebar());
+  document.getElementById("btn-sidebar-close")?.addEventListener("click", () => closeAppSidebar());
+  document.getElementById("app-sidebar-backdrop")?.addEventListener("click", () => closeAppSidebar());
+  document.getElementById("btn-sidebar-pin")?.addEventListener("click", () => {
+    setSidebarPinned(!isSidebarPinned());
+  });
+  document.getElementById("nav-main")?.addEventListener("click", (e) => {
+    const link = e.target.closest?.("a.nav-link");
+    if (link && isSidebarOverlayMode()) closeAppSidebar();
+  });
+  window.addEventListener("resize", () => {
+    syncSidebarPinUi();
+    if (isDesktopNavLayout() && isSidebarPinned()) closeAppSidebar();
+  });
 }
 
 function updateDocumentTitle() {
@@ -3437,6 +3669,12 @@ function updateDocumentTitle() {
       break;
     case "settings":
       document.title = `Business & GST settings${base}`;
+      break;
+    case "about":
+      document.title = `About${base}`;
+      break;
+    case "help":
+      document.title = `Help centre${base}`;
       break;
     case "customers":
       document.title = `Customer directory${base}`;
@@ -3492,13 +3730,16 @@ function updateDocumentTitle() {
 function syncAppChrome() {
   const bc = document.getElementById("app-breadcrumbs");
   const listEl = document.getElementById("breadcrumb-list");
-  const footNav = document.getElementById("footer-quick-nav");
   if (!bc || !listEl) return;
+
+  const yearEl = document.getElementById("footer-copyright-year");
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+  const footVer = document.getElementById("footer-app-version");
+  if (footVer) footVer.textContent = APP_VERSION;
 
   if (shouldForceLoginView(currentUser)) {
     bc.classList.add("hidden");
     bc.setAttribute("aria-hidden", "true");
-    if (footNav) footNav.classList.add("hidden");
     updateNavActive(null);
     updateDocumentTitle();
     return;
@@ -3506,7 +3747,6 @@ function syncAppChrome() {
 
   bc.classList.remove("hidden");
   bc.setAttribute("aria-hidden", "false");
-  if (footNav) footNav.classList.remove("hidden");
 
   const { route: r, id, editId } = parseHash();
   const segments = [{ href: "#/dashboard", label: "Dashboard" }];
@@ -3516,6 +3756,12 @@ function syncAppChrome() {
       break;
     case "settings":
       segments.push({ current: true, label: "Business & GST settings" });
+      break;
+    case "about":
+      segments.push({ current: true, label: "About" });
+      break;
+    case "help":
+      segments.push({ current: true, label: "Help centre" });
       break;
     case "customers":
       segments.push({ current: true, label: "Customer directory" });
@@ -3595,7 +3841,7 @@ function focusVisiblePageHeading() {
   if (
     active &&
     active.closest?.(
-      "[role='dialog'], .invoice-preview-modal, .customer-edit-modal, .customer-invoices-modal, .dashboard-detail-modal, .dashboard-qo-modal"
+      "[role='dialog'], .invoice-preview-modal, .customer-edit-modal, .customer-invoices-modal, .dashboard-detail-modal, .dashboard-qo-modal, .signup-disabled-modal"
     )
   ) {
     return;
@@ -3722,6 +3968,15 @@ async function downloadHistoryFilteredZip() {
       { type: "info" }
     );
   }
+  const okZip = await confirmAction(
+    `Download ${rows.length} invoice PDF${rows.length === 1 ? "" : "s"} as one ZIP file? This may take a moment.`,
+    {
+      title: "Bulk download?",
+      confirmLabel: "Download ZIP",
+      cancelLabel: "Cancel",
+    }
+  );
+  if (!okZip) return;
   if (!window.JSZip) {
     showToast("ZIP library not loaded. Refresh the page and try again.", { type: "error" });
     return;
@@ -3879,9 +4134,15 @@ async function renderInvoicePage(id) {
     btnEdit.href = `#/create?edit=${encodeURIComponent(id)}`;
     btnEdit.hidden = false;
     if (isInvoiceStatusPaid(inv)) {
-      btnEdit.onclick = (e) => {
+      btnEdit.onclick = async (e) => {
         e.preventDefault();
-        if (window.confirm(PAID_INVOICE_EDIT_WARNING)) {
+        const ok = await confirmAction(PAID_INVOICE_EDIT_WARNING, {
+          title: "Edit paid invoice?",
+          confirmLabel: "Edit anyway",
+          cancelLabel: "Cancel",
+          danger: true,
+        });
+        if (ok) {
           suppressPaidInvoiceEditWarning = true;
           window.location.hash = `#/create?edit=${encodeURIComponent(id)}`;
         }
@@ -3894,23 +4155,33 @@ async function renderInvoicePage(id) {
     btnDel.hidden = false;
     btnDel.onclick = async () => {
       const label = inv.invoiceNumber || id;
-      if (
-        !window.confirm(
-          `Delete invoice ${label}? This cannot be undone. The customer’s outstanding balance will be adjusted if this invoice was linked to a customer.`
-        )
-      ) {
-        return;
-      }
+      const okDel = await confirmAction(
+        `Delete invoice ${label}? This cannot be undone. The customer’s outstanding balance will be adjusted if this invoice was linked to a customer.`,
+        {
+          title: "Delete invoice?",
+          confirmLabel: "Delete invoice",
+          cancelLabel: "Cancel",
+          danger: true,
+        }
+      );
+      if (!okDel) return;
       try {
         await withLoading(() => deleteInvoice(db, currentUser.uid, id), "Deleting invoice…");
         showToast(`Invoice ${label} deleted.`);
+        bumpGlobalSearchIndex();
         window.location.hash = "#/history";
       } catch (e) {
         const code = e && e.code;
         const msg = firestorePermissionHint(e) || e.message || "Could not delete invoice.";
         if (code === "permission-denied") {
-          const ok = window.confirm(
-            "Full delete failed (Firestore blocked updating the customer or writing the ledger — often unpublished rules or a bad customer userId). Delete this invoice only? The customer balance in the app will not be adjusted; fix it in Firebase if needed."
+          const ok = await confirmAction(
+            "Full delete failed (Firestore blocked updating the customer or writing the ledger — often unpublished rules or a bad customer userId). Delete this invoice only? The customer balance in the app will not be adjusted; fix it in Firebase if needed.",
+            {
+              title: "Delete invoice only?",
+              confirmLabel: "Delete invoice only",
+              cancelLabel: "Cancel",
+              danger: true,
+            }
           );
           if (ok) {
             try {
@@ -4298,6 +4569,12 @@ function setupAccountMenu() {
   });
   document.getElementById("btn-nav-signout")?.addEventListener("click", async () => {
     closeNavProfileDropdown();
+    const ok = await confirmAction("Sign out of Easy Billing on this device?", {
+      title: "Sign out?",
+      confirmLabel: "Sign out",
+      cancelLabel: "Cancel",
+    });
+    if (!ok) return;
     try {
       await withLoading(() => signOutUser(), "Signing out…");
       showToast("Signed out successfully.");
@@ -4350,6 +4627,12 @@ function setupAccountMenu() {
       setProfileModalError("New password and confirmation do not match.");
       return;
     }
+    const ok = await confirmAction("Update your account password now?", {
+      title: "Change password?",
+      confirmLabel: "Update password",
+      cancelLabel: "Cancel",
+    });
+    if (!ok) return;
     try {
       await withLoading(() => changePasswordWithReauth(cur, neu), "Updating password…");
       showToast("Password updated.");
@@ -4366,6 +4649,9 @@ function setupAccountMenu() {
       return;
     }
     closeNavProfileDropdown();
+    if (document.body.classList.contains("sidebar-open")) {
+      closeAppSidebar();
+    }
   });
 }
 
@@ -4392,9 +4678,11 @@ onUserChanged((user) => {
 });
 
 setupAuthForm();
+setupAppSidebar();
 setupLoginHeroCarousel();
 setupSettingsForm();
 setupSettingsHardRefresh();
+setupInfoTips();
 setupDevAccountResetUI({
   db,
   getUid: () => currentUser?.uid,
@@ -4403,6 +4691,7 @@ setupDevAccountResetUI({
     customersPageCache = null;
     customerInvoicesByCustomerIdCache = new Map();
     quickOrdersOpenCache = [];
+    bumpGlobalSearchIndex();
     invalidateDashboardCachesForDevReset();
     window.location.hash = "#/dashboard";
   },
@@ -4415,6 +4704,17 @@ setupCustomerInvoicesModal();
 setupAccountMenu();
 setupHistoryBulkDownload();
 setupQuickOrdersPage();
+globalSearchApi = setupGlobalSearch({
+  getDb: () => db,
+  getUid: () => currentUser?.uid,
+  escapeHtml,
+});
+{
+  const kbd = document.querySelector(".global-search-kbd");
+  if (kbd && !/Mac|iPhone|iPad|iPod/i.test(navigator.platform || "")) {
+    kbd.textContent = "Ctrl+K";
+  }
+}
 registerServiceWorker();
 
 if (isConfigPlaceholder() && bootEl) {
