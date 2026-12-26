@@ -726,17 +726,6 @@ function closeDashboardDetail() {
   }
 }
 
-/**
- * @param {import('firebase/firestore').Firestore} db
- * @param {string} uid
- */
-/** Clears cached dashboard series (e.g. after dev account reset). */
-export function invalidateDashboardCachesForDevReset() {
-  destroyCharts();
-  dashboardInvoicesCache = null;
-  dashboardCustomersCache = null;
-}
-
 export async function mountDashboard(db, uid) {
   const root = document.getElementById("dashboard-root");
   if (!root) return;

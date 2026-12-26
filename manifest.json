@@ -1,6 +1,6 @@
 {
   "name": "Easy Billing",
-  "short_name": "Billing",
+  "short_name": "Easy Billing",
   "description": "GST billing — invoices, register, customers, and business settings",
   "start_url": "./index.html",
   "scope": "./",

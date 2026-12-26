@@ -73,9 +73,9 @@ const ABOUT_HTML = `
 
   <article class="docs-article card form-block">
     <h2 class="docs-h2">What Easy Billing is</h2>
-    <p>Easy Billing is a personal GST billing application for Indian small businesses and sellers. It helps you create tax invoices, track customers and outstanding balances, record payments, jot quick orders to bill later, and review revenue with a dashboard and period reports.</p>
+    <p>Easy Billing is a personal GST billing application for Indian small businesses and sellers.<span data-brand-business-about hidden></span> It helps you create tax invoices, track customers and outstanding balances, record payments, jot quick orders to bill later, and review revenue with a dashboard and period reports.</p>
     <p>Data is stored per signed-in account in Firebase (Authentication + Cloud Firestore). Invoices are print- and PDF-ready with CGST / SGST (intra-state) or IGST (inter-state) tax layouts, bank details, and terms from your business profile.</p>
-    <p class="muted small">App version <strong data-docs-version></strong>. © Easy Billing. All rights reserved.</p>
+    <p class="muted small">App version <strong data-docs-version></strong>. © Easy Billing<span data-brand-business-copyright></span>. All rights reserved.</p>
   </article>
 
   <article class="docs-article card form-block">
@@ -229,11 +229,9 @@ const HELP_HTML = `
     <ul class="docs-list">
       <li>Jurisdiction line (optional) · Terms &amp; conditions (textarea printed on invoice)</li>
     </ul>
-    <p><strong>Save settings</strong> asks for confirmation. Account period on invoices is <em>not</em> a setting — it is computed from invoice date (India FY Apr–Mar).</p>
+    <p>Fields open in <strong>read-only mode</strong> to prevent accidental edits. Click <strong>Edit settings</strong> to unlock, then <strong>Save settings</strong> (asks for confirmation) or <strong>Cancel</strong>. Account period on invoices is <em>not</em> a setting — it is computed from invoice date (India FY Apr–Mar).</p>
     <h3 class="docs-h3">App refresh</h3>
     <p>Shows version. <strong>Hard refresh</strong> clears Cache Storage, unregisters service workers, and reloads (confirm first). Use if the UI looks outdated after an update.</p>
-    <h3 class="docs-h3">Dev reset (if visible)</h3>
-    <p>Only when enabled in code. Double confirmation. Deletes invoices, ledger, archives, quick orders, counters; keeps seller settings; removes non-zero-balance customers; zeros others. Not for normal production use.</p>
   </section>
 
   <section id="help-dashboard" class="docs-section card form-block">
@@ -358,7 +356,7 @@ const HELP_HTML = `
 
   <section id="help-confirms" class="docs-section card form-block">
     <h2 class="docs-h2">13. Confirmation prompts</h2>
-    <p>Major actions open Proceed / Cancel: generate/save invoice, delete invoice/customer/quick order, revoke/record payment, edit paid invoice, change tax type while editing, save settings, hard refresh, bulk ZIP, mark order done, sign out, change password, and (if enabled) double confirm for dev reset.</p>
+    <p>Major actions open Proceed / Cancel: generate/save invoice, delete invoice/customer/quick order, add/edit customer, save/update quick order, revoke/record payment, edit paid invoice, change tax type while editing, save settings (or discard unsaved edits), save profile name, hard refresh, bulk ZIP, mark order done, sign out, and change password.</p>
   </section>
 
   <section id="help-workflows" class="docs-section card form-block">

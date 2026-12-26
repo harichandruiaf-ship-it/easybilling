@@ -893,13 +893,16 @@ function downloadReportPdf() {
 
     /* --- Footers on every page --- */
     const totalPages = doc.internal.getNumberOfPages();
+    const footerBrand = (state.settings.sellerName || "").trim()
+      ? `Easy Billing - ${business}`
+      : "Easy Billing";
     for (let p = 1; p <= totalPages; p++) {
       doc.setPage(p);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
       doc.setTextColor(120, 128, 124);
       doc.text(
-        `Easy Billing - Sales report  |  Page ${p} of ${totalPages}`,
+        `${footerBrand} - Sales report  |  Page ${p} of ${totalPages}`,
         pageW / 2,
         pageH - 5,
         { align: "center" }

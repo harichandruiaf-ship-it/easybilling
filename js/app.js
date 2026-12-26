@@ -63,9 +63,7 @@ import {
   mountDashboard,
   closeDashboardDetail,
   closeDashboardQuickOrderModal,
-  invalidateDashboardCachesForDevReset,
 } from "./dashboard.js";
-import { setupDevAccountResetUI } from "./dev-account-reset.js";
 import { mountAboutPage, mountHelpPage } from "./docs-pages.js";
 import { setupGlobalSearch, setGlobalSearchVisible } from "./global-search.js";
 import { setupInfoTips } from "./info-tip.js";
@@ -101,6 +99,68 @@ async function loadReportsModule() {
 
 /** Shown in the browser tab; keep in sync with visible screen names. */
 const APP_NAME = "Easy Billing";
+const BRAND_NAME_STORAGE_KEY = "easybilling_brand_name_v1";
+let currentBusinessBrandName = "";
+
+function setBrandBusinessName(name, { uid = currentUser?.uid || "", persist = true } = {}) {
+  const clean = String(name || "").trim();
+  currentBusinessBrandName = clean;
+  document.querySelectorAll("[data-brand-business-name]").forEach((el) => {
+    el.textContent = clean;
+    el.hidden = !clean;
+  });
+  document.querySelectorAll("[data-brand-business-tagline]").forEach((el) => {
+    el.textContent = clean
+      ? `GST invoicing, customer balances, payments, and reports for ${clean} — built for clear daily billing.`
+      : "GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.";
+  });
+  document.querySelectorAll("[data-brand-business-copyright]").forEach((el) => {
+    el.textContent = clean ? ` · ${clean}` : "";
+  });
+  document.querySelectorAll("[data-brand-business-about]").forEach((el) => {
+    el.textContent = "";
+    if (clean) {
+      el.append(" Configured for ");
+      const strong = document.createElement("strong");
+      strong.textContent = clean;
+      el.append(strong, ".");
+      el.hidden = false;
+    } else {
+      el.hidden = true;
+    }
+  });
+  if (persist) {
+    try {
+      if (clean && uid) {
+        localStorage.setItem(BRAND_NAME_STORAGE_KEY, JSON.stringify({ uid, name: clean }));
+      } else {
+        localStorage.removeItem(BRAND_NAME_STORAGE_KEY);
+      }
+    } catch (_) {
+      /* ignore */
+    }
+  }
+  updateDocumentTitle();
+}
+
+function hydrateCachedBrandName(uid) {
+  if (!uid) {
+    setBrandBusinessName("", { persist: false });
+    return;
+  }
+  try {
+    const raw = localStorage.getItem(BRAND_NAME_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.uid === uid && typeof parsed.name === "string") {
+      setBrandBusinessName(parsed.name, { uid, persist: false });
+    } else {
+      setBrandBusinessName("", { persist: false });
+    }
+  } catch (_) {
+    /* ignore */
+  }
+}
 
 const bootEl = document.getElementById("boot-loading");
 const navMain = document.getElementById("nav-main");
@@ -964,6 +1024,7 @@ async function route() {
     if (r === "about") {
       showView("about");
       mountAboutPage();
+      setBrandBusinessName(currentBusinessBrandName, { persist: false });
       return;
     }
 
@@ -1465,8 +1526,104 @@ function setupAuthForm() {
   });
 }
 
+let settingsSnapshot = null;
+let settingsEditMode = false;
+
+const SETTINGS_FIELDS = [
+  "set-name",
+  "set-address",
+  "set-phone",
+  "set-gstin",
+  "set-email",
+  "set-state-name",
+  "set-state-code",
+  "set-pan",
+  "set-udyam",
+  "set-contact-extra",
+  "set-cgst-pct",
+  "set-sgst-pct",
+  "set-acc-holder",
+  "set-bank-name",
+  "set-bank-branch",
+  "set-bank-account",
+  "set-bank-ifsc",
+  "set-jurisdiction",
+  "set-terms",
+];
+
+function readSettingsFormValues() {
+  const vals = {};
+  for (const id of SETTINGS_FIELDS) {
+    const el = document.getElementById(id);
+    vals[id] = el ? String(el.value ?? "").trim() : "";
+  }
+  return vals;
+}
+
+function applySettingsFormValues(vals) {
+  if (!vals) return;
+  for (const id of SETTINGS_FIELDS) {
+    const el = document.getElementById(id);
+    if (el) el.value = vals[id] ?? "";
+  }
+}
+
+function isSettingsFormDirty() {
+  if (!settingsSnapshot) return false;
+  return JSON.stringify(readSettingsFormValues()) !== settingsSnapshot;
+}
+
+function setSettingsEditMode(editing) {
+  settingsEditMode = Boolean(editing);
+  const fieldset = document.getElementById("settings-fieldset");
+  const modeBar = document.getElementById("settings-mode-bar");
+  const badge = document.getElementById("settings-mode-badge");
+  const badgeText = document.getElementById("settings-mode-badge-text");
+  const hint = document.getElementById("settings-mode-hint");
+  const btnEdit = document.getElementById("btn-settings-edit");
+  const btnCancelTop = document.getElementById("btn-settings-cancel-top");
+  const actions = document.getElementById("settings-form-actions");
+
+  if (fieldset) fieldset.disabled = !settingsEditMode;
+  modeBar?.classList.toggle("is-editing", settingsEditMode);
+  if (badge) {
+    badge.classList.toggle("is-readonly", !settingsEditMode);
+    badge.classList.toggle("is-editing", settingsEditMode);
+  }
+  if (badgeText) badgeText.textContent = settingsEditMode ? "Editing" : "Read-only";
+  if (hint) {
+    hint.innerHTML = settingsEditMode
+      ? "Review changes carefully before clicking <strong>Save settings</strong>."
+      : "Click <strong>Edit settings</strong> to update your business or GST details.";
+  }
+  btnEdit?.classList.toggle("hidden", settingsEditMode);
+  btnCancelTop?.classList.toggle("hidden", !settingsEditMode);
+  actions?.classList.toggle("hidden", !settingsEditMode);
+}
+
+async function cancelSettingsEdit() {
+  if (!settingsEditMode) return;
+  if (isSettingsFormDirty()) {
+    const ok = await confirmAction("Discard your unsaved changes to Business & GST settings?", {
+      title: "Discard changes?",
+      confirmLabel: "Discard changes",
+      cancelLabel: "Keep editing",
+    });
+    if (!ok) return;
+  }
+  if (settingsSnapshot) {
+    applySettingsFormValues(JSON.parse(settingsSnapshot));
+  }
+  const errEl = document.getElementById("settings-error");
+  const okEl = document.getElementById("settings-success");
+  if (errEl) errEl.textContent = "";
+  if (okEl) okEl.textContent = "";
+  setSettingsEditMode(false);
+}
+
 async function fillSettingsForm() {
   if (!currentUser) return;
+  setSettingsEditMode(false);
   let s;
   try {
     s = await loadUserSettings(currentUser.uid);
@@ -1499,6 +1656,9 @@ async function fillSettingsForm() {
   setVal("set-bank-ifsc", s.bankIfsc);
   setVal("set-jurisdiction", s.jurisdictionFooter);
   setVal("set-terms", s.invoiceTerms);
+  setBrandBusinessName(s.sellerName, { uid: currentUser.uid });
+  settingsSnapshot = JSON.stringify(readSettingsFormValues());
+  setSettingsEditMode(false);
   const errOk = document.getElementById("settings-error");
   const okOk = document.getElementById("settings-success");
   if (errOk) errOk.textContent = "";
@@ -1552,8 +1712,23 @@ function setupSettingsHardRefresh() {
 function setupSettingsForm() {
   const form = document.getElementById("form-settings");
   if (!form) return;
+  document.getElementById("btn-settings-edit")?.addEventListener("click", () => {
+    const errEl = document.getElementById("settings-error");
+    const okEl = document.getElementById("settings-success");
+    if (errEl) errEl.textContent = "";
+    if (okEl) okEl.textContent = "";
+    setSettingsEditMode(true);
+    document.getElementById("set-name")?.focus();
+  });
+  document.getElementById("btn-settings-cancel")?.addEventListener("click", () => {
+    void cancelSettingsEdit();
+  });
+  document.getElementById("btn-settings-cancel-top")?.addEventListener("click", () => {
+    void cancelSettingsEdit();
+  });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!settingsEditMode) return;
     const errEl = document.getElementById("settings-error");
     const okEl = document.getElementById("settings-success");
     if (errEl) errEl.textContent = "";
@@ -1575,12 +1750,20 @@ function setupSettingsForm() {
       showValidationToast("CGST and SGST must be between 0 and 100.", { errEl });
       return;
     }
+    if (!isSettingsFormDirty()) {
+      showToast("No changes to save.", { type: "info" });
+      setSettingsEditMode(false);
+      return;
+    }
 
-    const okSave = await confirmAction("Save these business and GST settings?", {
-      title: "Save settings?",
-      confirmLabel: "Save settings",
-      cancelLabel: "Cancel",
-    });
+    const okSave = await confirmAction(
+      "Are you sure you want to save these changes to your Business & GST settings? They will apply to all future GST invoices.",
+      {
+        title: "Confirm save",
+        confirmLabel: "Yes, save settings",
+        cancelLabel: "Cancel",
+      }
+    );
     if (!okSave) return;
 
     try {
@@ -1610,6 +1793,9 @@ function setupSettingsForm() {
           }),
         "Saving…"
       );
+      settingsSnapshot = JSON.stringify(readSettingsFormValues());
+      setBrandBusinessName(sellerName, { uid: currentUser.uid });
+      setSettingsEditMode(false);
       okEl.textContent = "";
       showToast("Settings saved successfully.");
     } catch (ex) {
@@ -1960,6 +2146,8 @@ function toggleEditConsigneeFields() {
   }
 }
 
+let editingCustomerSnapshot = null;
+
 function closeCustomerEditModal() {
   const modal = document.getElementById("customer-edit-modal");
   if (modal) {
@@ -1967,6 +2155,7 @@ function closeCustomerEditModal() {
     modal.setAttribute("aria-hidden", "true");
   }
   editingCustomerId = null;
+  editingCustomerSnapshot = null;
   const form = document.getElementById("form-edit-customer");
   if (form) form.reset();
   const errEl = document.getElementById("edit-customer-error");
@@ -2101,6 +2290,27 @@ async function openCustomerEditModal(customerId) {
     document.getElementById("edit-cust-consignee-phone").value = c.consigneePhone || "";
     document.getElementById("edit-cust-consignee-email").value = c.consigneeEmail || "";
   }
+
+  editingCustomerSnapshot = JSON.stringify({
+    name: (c.name || "").trim(),
+    address: (c.address || "").trim(),
+    phone: (c.phone || "").trim(),
+    gstin: (c.gstin || "").trim().toUpperCase(),
+    stateName: (c.stateName || "").trim(),
+    stateCode: (c.stateCode || "").trim(),
+    buyerPan: (c.buyerPan || "").trim().toUpperCase(),
+    placeOfSupply: (c.placeOfSupply || "").trim(),
+    buyerContact: (c.buyerContact || "").trim(),
+    buyerEmail: (c.buyerEmail || "").trim(),
+    consigneeSameAsBuyer: same,
+    consigneeName: same ? "" : (c.consigneeName || "").trim(),
+    consigneeAddress: same ? "" : (c.consigneeAddress || "").trim(),
+    consigneeGstin: same ? "" : (c.consigneeGstin || "").trim().toUpperCase(),
+    consigneeStateName: same ? "" : (c.consigneeStateName || "").trim(),
+    consigneeStateCode: same ? "" : (c.consigneeStateCode || "").trim(),
+    consigneePhone: same ? "" : (c.consigneePhone || "").trim(),
+    consigneeEmail: same ? "" : (c.consigneeEmail || "").trim(),
+  });
 
   document.getElementById("edit-cust-opening-wrap")?.classList.add("hidden");
   const titleText = document.getElementById("customer-edit-title-text");
@@ -2802,6 +3012,15 @@ function setupCustomerEditModal() {
         }
         opening = round2(p);
       }
+      const okAdd = await confirmAction(
+        `Add "${name}" to your customer directory?`,
+        {
+          title: "Add customer?",
+          confirmLabel: "Yes, add customer",
+          cancelLabel: "Cancel",
+        }
+      );
+      if (!okAdd) return;
       try {
         const newId = await withLoading(
           () => addCustomer(db, currentUser.uid, { ...payload, outstandingBalance: opening }),
@@ -2829,6 +3048,22 @@ function setupCustomerEditModal() {
       }
       return;
     }
+
+    if (editingCustomerSnapshot && JSON.stringify(payload) === editingCustomerSnapshot) {
+      showToast("No changes to save.", { type: "info" });
+      closeCustomerEditModal();
+      return;
+    }
+
+    const okSaveCustomer = await confirmAction(
+      `Save these changes for "${name}"?`,
+      {
+        title: "Save customer changes?",
+        confirmLabel: "Yes, save changes",
+        cancelLabel: "Cancel",
+      }
+    );
+    if (!okSaveCustomer) return;
 
     try {
       await withLoading(
@@ -3290,6 +3525,17 @@ function setupQuickOrdersPage() {
       lines,
     };
     const editId = document.getElementById("quick-order-edit-id")?.value?.trim() || "";
+    const okQo = await confirmAction(
+      editId
+        ? `Save these changes to the quick order for "${name}"?`
+        : `Save this quick order for "${name}"?`,
+      {
+        title: editId ? "Update quick order?" : "Save quick order?",
+        confirmLabel: editId ? "Yes, save changes" : "Yes, save order",
+        cancelLabel: "Cancel",
+      }
+    );
+    if (!okQo) return;
     try {
       if (editId) {
         await withLoading(
@@ -3702,7 +3948,7 @@ function updateDocumentTitle() {
           document.title = `${label}${base}`;
         }
       } else {
-        document.title = `${APP_NAME} — GST invoices`;
+        document.title = currentBusinessBrandName ? `${APP_NAME} — ${currentBusinessBrandName}` : `${APP_NAME} — GST invoices`;
       }
       break;
     case "invoice-deleted":
@@ -3716,11 +3962,11 @@ function updateDocumentTitle() {
           document.title = `${label} (deleted)${base}`;
         }
       } else {
-        document.title = `${APP_NAME} — GST invoices`;
+        document.title = currentBusinessBrandName ? `${APP_NAME} — ${currentBusinessBrandName}` : `${APP_NAME} — GST invoices`;
       }
       break;
     default:
-      document.title = `${APP_NAME} — GST invoices`;
+      document.title = currentBusinessBrandName ? `${APP_NAME} — ${currentBusinessBrandName}` : `${APP_NAME} — GST invoices`;
   }
 }
 
@@ -4499,12 +4745,27 @@ function collapseProfilePasswordChange() {
   setProfilePasswordChangeExpanded(false);
 }
 
+let profileNameSnapshot = "";
+
+function setProfileNameEditMode(editing) {
+  const isEditing = Boolean(editing);
+  const nameEl = document.getElementById("profile-name");
+  const btnEdit = document.getElementById("btn-profile-edit-name");
+  const btnSave = document.getElementById("btn-profile-save-name");
+  const btnCancel = document.getElementById("btn-profile-cancel-name");
+  if (nameEl) nameEl.readOnly = !isEditing;
+  btnEdit?.classList.toggle("hidden", isEditing);
+  btnSave?.classList.toggle("hidden", !isEditing);
+  btnCancel?.classList.toggle("hidden", !isEditing);
+}
+
 function closeProfileModal() {
   const modal = document.getElementById("profile-modal");
   if (!modal) return;
   modal.classList.add("hidden");
   modal.setAttribute("aria-hidden", "true");
   setProfileModalError("");
+  setProfileNameEditMode(false);
   collapseProfilePasswordChange();
 }
 
@@ -4527,7 +4788,9 @@ async function fillProfileModal() {
     String(settings.fullName || "")
       .trim() ||
     String(currentUser.displayName || "").trim();
+  profileNameSnapshot = name;
   if (nameEl) nameEl.value = name;
+  setProfileNameEditMode(false);
   pwSection?.classList.add("hidden");
   if (changeBtn) {
     changeBtn.textContent = "Change password";
@@ -4556,7 +4819,7 @@ async function openProfileModal() {
   await fillProfileModal();
   modal.classList.remove("hidden");
   modal.setAttribute("aria-hidden", "false");
-  requestAnimationFrame(() => document.getElementById("profile-name")?.focus());
+  requestAnimationFrame(() => document.getElementById("btn-profile-edit-name")?.focus());
 }
 
 function setupAccountMenu() {
@@ -4585,8 +4848,18 @@ function setupAccountMenu() {
   });
   document.getElementById("profile-modal-backdrop")?.addEventListener("click", () => closeProfileModal());
   document.getElementById("btn-profile-modal-close")?.addEventListener("click", () => closeProfileModal());
+  document.getElementById("btn-profile-edit-name")?.addEventListener("click", () => {
+    setProfileModalError("");
+    setProfileNameEditMode(true);
+    document.getElementById("profile-name")?.focus();
+  });
+  document.getElementById("btn-profile-cancel-name")?.addEventListener("click", () => {
+    const nameEl = document.getElementById("profile-name");
+    if (nameEl) nameEl.value = profileNameSnapshot;
+    setProfileModalError("");
+    setProfileNameEditMode(false);
+  });
   document.getElementById("btn-profile-save-name")?.addEventListener("click", async () => {
-    const errEl = document.getElementById("profile-modal-error");
     if (!currentUser) return;
     const nameEl = document.getElementById("profile-name");
     const name = (nameEl?.value || "").trim();
@@ -4594,9 +4867,22 @@ function setupAccountMenu() {
       setProfileModalError("Enter a name.");
       return;
     }
+    if (name === profileNameSnapshot) {
+      showToast("No changes to save.", { type: "info" });
+      setProfileNameEditMode(false);
+      return;
+    }
+    const ok = await confirmAction(`Save "${name}" as your profile name?`, {
+      title: "Save name?",
+      confirmLabel: "Yes, save name",
+      cancelLabel: "Cancel",
+    });
+    if (!ok) return;
     setProfileModalError("");
     try {
       await withLoading(() => updateUserFullName(currentUser.uid, name), "Saving…");
+      profileNameSnapshot = name;
+      setProfileNameEditMode(false);
       showToast("Name saved.");
     } catch (ex) {
       setProfileModalError(formatAppError(ex, "Could not save name."));
@@ -4672,7 +4958,19 @@ onUserChanged((user) => {
 
   if (!user) {
     historyCache = null;
+    setBrandBusinessName("", { persist: true });
     window.location.hash = "#/login";
+  } else {
+    hydrateCachedBrandName(user.uid);
+    loadUserSettings(user.uid)
+      .then((s) => {
+        if (currentUser?.uid === user.uid) {
+          setBrandBusinessName(s?.sellerName || "", { uid: user.uid });
+        }
+      })
+      .catch(() => {
+        /* ignore; settings page will surface any permission error */
+      });
   }
   route();
 });
@@ -4683,19 +4981,6 @@ setupLoginHeroCarousel();
 setupSettingsForm();
 setupSettingsHardRefresh();
 setupInfoTips();
-setupDevAccountResetUI({
-  db,
-  getUid: () => currentUser?.uid,
-  onAfterReset: () => {
-    historyCache = null;
-    customersPageCache = null;
-    customerInvoicesByCustomerIdCache = new Map();
-    quickOrdersOpenCache = [];
-    bumpGlobalSearchIndex();
-    invalidateDashboardCachesForDevReset();
-    window.location.hash = "#/dashboard";
-  },
-});
 setupInvoiceForm();
 setupInvoicePreviewModal();
 setupCustomerEditModal();

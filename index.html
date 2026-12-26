@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#1a5f4a" />
-  <meta name="description" content="Easy Billing — GST invoices, customer directory, and billing dashboard for Indian businesses." />
+  <meta name="description" content="Easy Billing — GST invoices, customer directory, and billing dashboard." />
   <title>Easy Billing — GST invoices</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
@@ -30,7 +30,10 @@
     <div class="app-sidebar-brand">
       <a href="#/dashboard" class="logo logo-with-mark">
         <img class="logo-mark" src="icons/icon-192.png" alt="" width="28" height="28" decoding="async" />
-        <span>Easy Billing</span>
+        <span class="logo-text-group">
+          <span class="logo-title">Easy Billing</span>
+          <span class="logo-subtitle" data-brand-business-name hidden></span>
+        </span>
       </a>
       <div class="app-sidebar-brand-actions">
         <button
@@ -168,7 +171,10 @@
         </button>
         <a href="#/dashboard" class="logo logo-with-mark app-header-brand" id="app-header-brand">
           <img class="logo-mark" src="icons/icon-192.png" alt="" width="24" height="24" decoding="async" />
-          <span>Easy Billing</span>
+          <span class="logo-text-group">
+            <span class="logo-title">Easy Billing</span>
+            <span class="logo-subtitle" data-brand-business-name hidden></span>
+          </span>
         </a>
         <div class="app-global-search" id="app-global-search">
           <label class="visually-hidden" for="global-search-input">Global search</label>
@@ -223,7 +229,10 @@
               height="40"
               decoding="async"
             />
-            <span class="login-hero-name">Easy Billing</span>
+            <span class="login-hero-brand-text">
+              <span class="login-hero-name">Easy Billing</span>
+              <span class="login-hero-client" data-brand-business-name hidden></span>
+            </span>
           </div>
           <div class="login-hero-art">
             <div class="login-hero-carousel" id="login-hero-carousel" aria-hidden="true">
@@ -752,116 +761,125 @@
         <span class="page-quick-sep" aria-hidden="true">·</span>
         <a href="#/dashboard" class="text-link">Dashboard</a>
       </p>
-      <form id="form-settings" class="card form-block" novalidate>
-        <label>
-          Business / seller name
-          <input type="text" id="set-name" required maxlength="200" />
-        </label>
-        <p class="settings-account-period-tip muted small">
-          <span class="settings-label-row">Account period on invoices
-            <span class="info-tip">
-              <button type="button" class="info-tip-btn" aria-label="About account period on invoices" aria-expanded="false" aria-controls="tip-settings-fy">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-              </button>
-              <span class="info-tip-panel" id="tip-settings-fy" role="tooltip">The signatory line prints <strong>For … A/c YYYY–YYYY</strong> using the India financial year (Apr–Mar) from each invoice’s date, same as the suffix in the invoice number (e.g. <strong>1/2026-2027</strong>). Computed automatically; not a separate setting.</span>
+      <form id="form-settings" class="card form-block settings-form" novalidate>
+        <div class="settings-mode-bar" id="settings-mode-bar">
+          <div class="settings-mode-status">
+            <span class="settings-mode-badge is-readonly" id="settings-mode-badge">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span id="settings-mode-badge-text">Read-only</span>
             </span>
-          </span>
-        </p>
-        <label>
-          Address
-          <textarea id="set-address" rows="3" required maxlength="1000"></textarea>
-        </label>
-        <label>
-          Phone
-          <input type="tel" id="set-phone" required maxlength="20" />
-        </label>
-        <label>
-          GSTIN
-          <input type="text" id="set-gstin" maxlength="15" placeholder="Optional" />
-        </label>
-        <label>
-          Email
-          <input type="email" id="set-email" maxlength="120" placeholder="Optional" />
-        </label>
-        <label>
-          State name
-          <input type="text" id="set-state-name" maxlength="80" placeholder="e.g. Tamil Nadu" />
-        </label>
-        <label>
-          State code
-          <input type="text" id="set-state-code" maxlength="5" placeholder="e.g. 33" />
-        </label>
-        <div class="inline-two">
-          <label>
-            PAN (optional)
-            <input type="text" id="set-pan" maxlength="10" placeholder="e.g. AAAAA0000A" />
-          </label>
-          <label>
-            UDYAM Reg No. (optional)
-            <input type="text" id="set-udyam" maxlength="30" />
-          </label>
+            <span class="settings-mode-hint muted small" id="settings-mode-hint">Click <strong>Edit settings</strong> to update your business or GST details.</span>
+          </div>
+          <div class="settings-mode-actions">
+            <button type="button" class="btn btn-secondary" id="btn-settings-edit">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              <span>Edit settings</span>
+            </button>
+            <button type="button" class="btn btn-secondary hidden" id="btn-settings-cancel-top">Cancel</button>
+          </div>
         </div>
-        <label>
-          Contact (additional) (optional)
-          <input type="text" id="set-contact-extra" maxlength="80" placeholder="Extra phone / contact" />
-        </label>
-        <h2 class="h2-small">GST rates (on taxable value)</h2>
-        <p class="muted small">Used on every new invoice. CGST + SGST (intra-state).</p>
-        <div class="inline-two">
+        <fieldset id="settings-fieldset" class="settings-fieldset" disabled>
           <label>
-            CGST %
-            <input type="number" id="set-cgst-pct" min="0" max="100" step="0.01" value="2.5" />
+            Business / seller name
+            <input type="text" id="set-name" required maxlength="200" />
+          </label>
+          <p class="settings-account-period-tip muted small">
+            <span class="settings-label-row">Account period on invoices
+              <span class="info-tip">
+                <button type="button" class="info-tip-btn" aria-label="About account period on invoices" aria-expanded="false" aria-controls="tip-settings-fy">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                </button>
+                <span class="info-tip-panel" id="tip-settings-fy" role="tooltip">The signatory line prints <strong>For … A/c YYYY–YYYY</strong> using the India financial year (Apr–Mar) from each invoice’s date, same as the suffix in the invoice number (e.g. <strong>1/2026-2027</strong>). Computed automatically; not a separate setting.</span>
+              </span>
+            </span>
+          </p>
+          <label>
+            Address
+            <textarea id="set-address" rows="3" required maxlength="1000"></textarea>
           </label>
           <label>
-            SGST %
-            <input type="number" id="set-sgst-pct" min="0" max="100" step="0.01" value="2.5" />
+            Phone
+            <input type="tel" id="set-phone" required maxlength="20" />
           </label>
-        </div>
-        <h2 class="h2-small">Bank details</h2>
-        <label>
-          Account holder name
-          <input type="text" id="set-acc-holder" maxlength="120" />
-        </label>
-        <label>
-          Bank name
-          <input type="text" id="set-bank-name" maxlength="100" />
-        </label>
-        <label>
-          Branch
-          <input type="text" id="set-bank-branch" maxlength="120" />
-        </label>
-        <label>
-          Account number
-          <input type="text" id="set-bank-account" maxlength="30" />
-        </label>
-        <label>
-          IFSC
-          <input type="text" id="set-bank-ifsc" maxlength="20" />
-        </label>
-        <label>
-          Jurisdiction line (optional, footer)
-          <input type="text" id="set-jurisdiction" maxlength="200" placeholder="e.g. Subject to Salem Jurisdiction" />
-        </label>
-        <h2 class="h2-small">Terms &amp; conditions (printed on invoice)</h2>
-        <label>
-          <textarea id="set-terms" rows="5" maxlength="4000" placeholder="Optional — appears at bottom of PDF"></textarea>
-        </label>
+          <label>
+            GSTIN
+            <input type="text" id="set-gstin" maxlength="15" placeholder="Optional" />
+          </label>
+          <label>
+            Email
+            <input type="email" id="set-email" maxlength="120" placeholder="Optional" />
+          </label>
+          <label>
+            State name
+            <input type="text" id="set-state-name" maxlength="80" placeholder="e.g. Tamil Nadu" />
+          </label>
+          <label>
+            State code
+            <input type="text" id="set-state-code" maxlength="5" placeholder="e.g. 33" />
+          </label>
+          <div class="inline-two">
+            <label>
+              PAN (optional)
+              <input type="text" id="set-pan" maxlength="10" placeholder="e.g. AAAAA0000A" />
+            </label>
+            <label>
+              UDYAM Reg No. (optional)
+              <input type="text" id="set-udyam" maxlength="30" />
+            </label>
+          </div>
+          <label>
+            Contact (additional) (optional)
+            <input type="text" id="set-contact-extra" maxlength="80" placeholder="Extra phone / contact" />
+          </label>
+          <h2 class="h2-small">GST rates (on taxable value)</h2>
+          <p class="muted small">Used on every new invoice. CGST + SGST (intra-state).</p>
+          <div class="inline-two">
+            <label>
+              CGST %
+              <input type="number" id="set-cgst-pct" min="0" max="100" step="0.01" value="2.5" />
+            </label>
+            <label>
+              SGST %
+              <input type="number" id="set-sgst-pct" min="0" max="100" step="0.01" value="2.5" />
+            </label>
+          </div>
+          <h2 class="h2-small">Bank details</h2>
+          <label>
+            Account holder name
+            <input type="text" id="set-acc-holder" maxlength="120" />
+          </label>
+          <label>
+            Bank name
+            <input type="text" id="set-bank-name" maxlength="100" />
+          </label>
+          <label>
+            Branch
+            <input type="text" id="set-bank-branch" maxlength="120" />
+          </label>
+          <label>
+            Account number
+            <input type="text" id="set-bank-account" maxlength="30" />
+          </label>
+          <label>
+            IFSC
+            <input type="text" id="set-bank-ifsc" maxlength="20" />
+          </label>
+          <label>
+            Jurisdiction line (optional, footer)
+            <input type="text" id="set-jurisdiction" maxlength="200" placeholder="e.g. Subject to Salem Jurisdiction" />
+          </label>
+          <h2 class="h2-small">Terms &amp; conditions (printed on invoice)</h2>
+          <label>
+            <textarea id="set-terms" rows="5" maxlength="4000" placeholder="Optional — appears at bottom of PDF"></textarea>
+          </label>
+        </fieldset>
         <p class="form-error" id="settings-error" role="alert"></p>
         <p class="form-success" id="settings-success" role="status"></p>
-        <button type="submit" class="btn btn-primary">Save settings</button>
+        <div class="btn-row wrap settings-form-actions hidden" id="settings-form-actions">
+          <button type="submit" class="btn btn-primary" id="btn-settings-save">Save settings</button>
+          <button type="button" class="btn btn-secondary" id="btn-settings-cancel">Cancel</button>
+        </div>
       </form>
-      <div id="settings-dev-reset-panel" class="card form-block settings-dev-reset-wrap hidden" aria-hidden="true">
-        <h2 class="h2-small">Dev — reset account data</h2>
-        <p class="muted small">
-          Removes all invoices, payments ledger, deleted-invoice archives, quick orders, and invoice counters. Keeps seller settings in Business settings. Customers with any non-zero balance are removed; others stay with ₹0 outstanding.
-        </p>
-        <p class="form-error" role="alert">
-          Enable this panel in <code>js/dev-account-reset.js</code> (<code>DEV_ACCOUNT_RESET_ENABLED = true</code>). Remove before production.
-        </p>
-        <button type="button" class="btn btn-danger" id="btn-dev-account-reset">
-          Reset all transactional data (dev only)
-        </button>
-      </div>
       <div class="card form-block settings-hard-refresh-wrap">
         <h2 class="h2-small">App refresh</h2>
         <p class="settings-app-version-row">
@@ -1499,10 +1517,12 @@
         </p>
         <label>
           Name
-          <input type="text" id="profile-name" maxlength="120" autocomplete="name" />
+          <input type="text" id="profile-name" maxlength="120" autocomplete="name" readonly />
         </label>
         <div class="btn-row wrap">
-          <button type="button" class="btn btn-primary" id="btn-profile-save-name">Save name</button>
+          <button type="button" class="btn btn-secondary" id="btn-profile-edit-name">Edit name</button>
+          <button type="button" class="btn btn-primary hidden" id="btn-profile-save-name">Save name</button>
+          <button type="button" class="btn btn-secondary hidden" id="btn-profile-cancel-name">Cancel</button>
         </div>
         <div class="btn-row wrap">
           <button type="button" class="btn btn-secondary" id="btn-profile-modal-close">Close</button>
@@ -1794,9 +1814,12 @@
         <div class="app-footer-col app-footer-col--brand">
           <a href="#/dashboard" class="logo logo-with-mark app-footer-logo">
             <img class="logo-mark" src="icons/icon-192.png" alt="" width="28" height="28" decoding="async" />
-            <span>Easy Billing</span>
+            <span class="logo-text-group">
+              <span class="logo-title">Easy Billing</span>
+              <span class="logo-subtitle" data-brand-business-name hidden></span>
+            </span>
           </a>
-          <p class="app-footer-tagline">
+          <p class="app-footer-tagline" data-brand-business-tagline>
             GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.
           </p>
           <p class="app-footer-meta muted small">
@@ -1843,7 +1866,7 @@
 
       <div class="app-footer-bottom">
         <p class="app-footer-copyright">
-          © <span id="footer-copyright-year">2026</span> Easy Billing. All rights reserved.
+          © <span id="footer-copyright-year">2026</span> Easy Billing<span data-brand-business-copyright></span>. All rights reserved.
         </p>
         <p class="app-footer-legal muted small">
           Easy Billing helps you prepare GST-style invoices. Verify tax rates, GSTIN, and filings with your advisor before submitting returns.
