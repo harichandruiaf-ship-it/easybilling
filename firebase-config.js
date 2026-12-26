@@ -5,11 +5,11 @@
  * To update: Firebase Console → Project settings → Your apps → Web app → copy values.
  */
 export const firebaseConfig = {
-  apiKey: "AIzaSyDfVizH_YSjzim9dqgykQ9cVGxJ0J6ECpU",
-  authDomain: "easy-billing-5ca31.firebaseapp.com",
-  projectId: "easy-billing-5ca31",
-  storageBucket: "easy-billing-5ca31.firebasestorage.app",
-  messagingSenderId: "383797391578",
-  appId: "1:383797391578:web:06a7dfe4798155637e75e3",
-  measurementId: "G-0FNJCPPKMP",
+  apiKey: "AIzaSyAjTI1LUCMm-gDfrgX-OL1b39iMe62xOwo",
+  authDomain: "easybilling-dev.firebaseapp.com",
+  projectId: "easybilling-dev",
+  storageBucket: "easybilling-dev.firebasestorage.app",
+  messagingSenderId: "524298549839",
+  appId: "1:524298549839:web:da386a38902346c6cb483a",
+  measurementId: "G-XEDYJ93QSV",
 };
