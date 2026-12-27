@@ -14,6 +14,7 @@ import {
   saveUserSettings,
   userSupportsPasswordChange,
   updateUserFullName,
+  updateUserPhoto,
   changePasswordWithReauth,
 } from "./auth.js";
 import {
@@ -53,6 +54,8 @@ import {
   isValidUpiId,
 } from "./gst-helpers.js";
 import { compressImageFileToDataUrl } from "./branding-media.js";
+import { syncAllUserAvatars } from "./avatar-ui.js";
+import { setupSettingsTabs } from "./settings-tabs.js";
 import {
   renderInvoiceDocument,
   printInvoice,
@@ -1720,6 +1723,7 @@ async function fillSettingsForm() {
   setVal("set-contact-extra", s.sellerContactExtra);
   setVal("set-cgst-pct", String(s.cgstPercent ?? 2.5));
   setVal("set-sgst-pct", String(s.sgstPercent ?? 2.5));
+  document.getElementById("set-cgst-pct")?.dispatchEvent(new Event("input"));
   setVal("set-acc-holder", s.accountHolderName);
   setVal("set-bank-name", s.bankName);
   setVal("set-bank-branch", s.bankBranch);
@@ -5278,13 +5282,24 @@ onUserChanged((user) => {
   if (!user) {
     clearAllUserCaches();
     setBrandBusinessName("", { persist: true });
+    syncAllUserAvatars({ photoUrl: "", name: "", email: "" });
     window.location.hash = "#/login";
   } else {
+    syncAllUserAvatars({
+      photoUrl: user.photoURL || "",
+      name: user.displayName || "",
+      email: user.email || "",
+    });
     hydrateCachedBrandName(user.uid);
     loadUserSettings(user.uid)
       .then((s) => {
         if (currentUser?.uid === user.uid) {
           setBrandBusinessName(s?.sellerName || "", { uid: user.uid });
+          syncAllUserAvatars({
+            photoUrl: s?.photoDataUrl || user.photoURL || "",
+            name: s?.fullName || user.displayName || "",
+            email: user.email || "",
+          });
         }
       })
       .catch(() => {
@@ -5345,8 +5360,46 @@ setupSettingsUnsavedGuard();
 setupAppSidebar();
 setupLoginHeroCarousel();
 setupSettingsForm();
+const settingsTabsApi = setupSettingsTabs();
 populateGstStatesDatalist();
 setupSettingsHardRefresh();
+
+document.getElementById("btn-header-profile")?.addEventListener("click", () => {
+  document.getElementById("nav-profile-open")?.click();
+});
+document.getElementById("nav-profile-theme")?.addEventListener("click", () => {
+  document.getElementById("btn-theme-toggle")?.click();
+  closeNavProfileDropdown();
+});
+document.getElementById("nav-profile-item-catalog")?.addEventListener("click", () => {
+  closeNavProfileDropdown();
+  document.getElementById("btn-open-item-catalog")?.click();
+});
+document.getElementById("profile-photo-file")?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file || !currentUser) return;
+  try {
+    const dataUrl = await compressImageFileToDataUrl(file, { maxWidth: 200, maxHeight: 200, maxBytes: 80000 });
+    await updateUserPhoto(currentUser.uid, dataUrl);
+    syncAllUserAvatars({ photoUrl: dataUrl, name: currentUser.displayName || "", email: currentUser.email || "" });
+    showToast("Profile photo updated.");
+  } catch (ex) {
+    showToast(ex?.message || "Could not update photo.", { type: "error" });
+  } finally {
+    e.target.value = "";
+  }
+});
+document.getElementById("btn-profile-photo-remove")?.addEventListener("click", async () => {
+  if (!currentUser) return;
+  try {
+    await updateUserPhoto(currentUser.uid, "");
+    syncAllUserAvatars({ photoUrl: currentUser.photoURL || "", name: currentUser.displayName || "", email: currentUser.email || "" });
+    showToast("Custom profile photo removed.");
+  } catch (ex) {
+    showToast(ex?.message || "Could not remove photo.", { type: "error" });
+  }
+});
+void settingsTabsApi;
 setupInfoTips();
 setupInvoiceForm();
 setupItemCatalogUI({

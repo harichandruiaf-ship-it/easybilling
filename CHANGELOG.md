@@ -11,7 +11,26 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
-## [1.8.0] — 2026-12-27 *(Phase 8: Modern SaaS UI/UX Overhaul, Button Deduplication & Security/Polish Fixes)*
+## [2.0.0] — 2026-12-27 *(Master UI/UX Rollout Part 1: Design System, Profile Avatars, Rich Menu & Enterprise Tabbed Settings)*
+
+**Added**
+- **Global Avatar / Profile Picture System** (`js/avatar-ui.js`, `updateUserPhoto` in `js/auth.js`): Pulls Google `photoURL` automatically on Google Sign-In, supports custom photo upload/removal inside `#profile-modal`, provides deterministic colored initials fallback, and displays consistently across the **Top Header**, **Sidebar**, **Profile Dropdown**, and **Profile Modal**.
+- **Header Utility Cluster & Rich Profile Dropdown** (`index.html`, `js/app.js`, `css/app.css`): Added sleek **`+ New invoice`** pill button and circular **Header Avatar trigger**; expanded Profile dropdown with avatar header card, **My profile & photo**, **Business settings**, **Item catalog**, **Toggle dark / light mode**, **Help centre**, **About (v2.0.0)**, and separated **Sign out**.
+- **Enterprise Tabbed Business Settings** (`js/settings-tabs.js`, `index.html`, `css/app.css`): 2-pane left sub-nav on desktop (`≥860px`) and horizontal scrollable pill tabs on mobile/tablet (**Business profile**, **Tax & GST**, **Bank & UPI**, **Invoicing & terms**, **Branding**), preserving all existing form IDs and read-only/edit/save/cancel safety.
+- **Smart Autofill & Preset Controls in Settings**: **GST slab preset pills (`0% · 5% · 12% · 18% · 28%`)** auto-splitting CGST/SGST; **`Same as business`** quick-fill chip on Account Holder Name; **GSTIN blur auto-fills PAN (chars 2–12), State, State Code & Jurisdiction suggestion**.
+- **Cross-OS / Windows Visual Polish** (`css/app.css`): Custom styled `<select>` chevrons replacing dated native Windows arrows, crisp thin scrollbars across Chrome/Edge/Firefox, and global `.segmented-control` pill component.
+
+**Changed**
+- Pre-cached `./js/avatar-ui.js` and `./js/settings-tabs.js` in `sw.js` and bumped `CACHE_NAME` to `easy-billing-v45`.
+- Synced app version to `2.0.0` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Added: `js/avatar-ui.js`, `js/settings-tabs.js`
+- Modified: `CHANGELOG.md`, `css/app.css`, `index.html`, `js/app.js`, `js/app-version.js`, `js/auth.js`, `package.json`, `sw.js`
+
+---
+
+## [1.8.0] — 2026-12-27 *(Commit `dae5c2e` — Phase 8: Modern SaaS UI/UX Overhaul, Button Deduplication & Security/Polish Fixes)*
 
 **Changed (UI/UX Redesign — Stripe / Mercury / Linear Patterns)**
 - **De-duplicated navigation chrome:** Removed visual clutter from 8 repeated `.page-quick-links` rows across every page (sidebar, breadcrumbs, `⌘K`/`Ctrl+K` search, and mobile bottom bar already provide navigation).

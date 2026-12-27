@@ -163,6 +163,12 @@ export async function updateUserFullName(uid, fullName) {
   }
 }
 
+export async function updateUserPhoto(uid, photoDataUrl) {
+  const clean = String(photoDataUrl || "").trim();
+  const ref = doc(db, "users", uid);
+  await setDoc(ref, { photoDataUrl: clean, updatedAt: serverTimestamp() }, { merge: true });
+}
+
 /**
  * @param {string} currentPassword
  * @param {string} newPassword
@@ -200,6 +206,7 @@ const defaultSeller = {
   sellerUpiId: "",
   sellerLogoDataUrl: "",
   sellerStampDataUrl: "",
+  photoDataUrl: "",
   invoicePrefix: "",
   cgstPercent: 2.5,
   sgstPercent: 2.5,
@@ -250,6 +257,7 @@ export async function loadUserSettings(uid) {
     sellerUpiId: d.sellerUpiId || "",
     sellerLogoDataUrl: d.sellerLogoDataUrl || "",
     sellerStampDataUrl: d.sellerStampDataUrl || "",
+    photoDataUrl: d.photoDataUrl || "",
     invoicePrefix: String(d.invoicePrefix || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 6),
     cgstPercent: typeof d.cgstPercent === "number" ? d.cgstPercent : 2.5,
     sgstPercent: typeof d.sgstPercent === "number" ? d.sgstPercent : 2.5,

@@ -151,14 +151,26 @@
               aria-controls="nav-profile-dropdown"
               title="Account"
             >
-              <svg class="nav-icon nav-icon--profile" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-              <span>Profile</span>
+              <span class="eb-avatar eb-avatar--sm" data-user-avatar aria-hidden="true">U</span>
+              <span class="nav-profile-btn-text" data-user-display-name>Profile</span>
             </button>
             <div class="nav-profile-dropdown hidden" id="nav-profile-dropdown" role="menu">
-              <button type="button" class="nav-profile-dropdown-item" id="nav-profile-open" role="menuitem">Open profile</button>
+              <div class="nav-profile-dropdown-head">
+                <span class="eb-avatar eb-avatar--md" data-user-avatar aria-hidden="true">U</span>
+                <div class="nav-profile-dropdown-meta">
+                  <strong data-user-display-name>Account</strong>
+                  <span class="muted small" data-user-display-email></span>
+                </div>
+              </div>
+              <div class="export-menu-divider"></div>
+              <button type="button" class="nav-profile-dropdown-item" id="nav-profile-open" role="menuitem">My profile &amp; photo</button>
+              <a href="#/settings" class="nav-profile-dropdown-item" role="menuitem">Business settings</a>
+              <button type="button" class="nav-profile-dropdown-item" id="nav-profile-item-catalog" role="menuitem">Item catalog</button>
+              <button type="button" class="nav-profile-dropdown-item" id="nav-profile-theme" role="menuitem">Toggle dark / light mode</button>
+              <div class="export-menu-divider"></div>
+              <a href="#/help" class="nav-profile-dropdown-item" role="menuitem">Help centre</a>
+              <a href="#/about" class="nav-profile-dropdown-item" role="menuitem">About (v2.0.0)</a>
+              <div class="export-menu-divider"></div>
               <button type="button" class="nav-profile-dropdown-item nav-profile-dropdown-item--danger" id="btn-nav-signout" role="menuitem">Sign out</button>
             </div>
           </div>
@@ -220,28 +232,43 @@
             aria-label="Search results"
           ></div>
         </div>
-        <button
-          type="button"
-          class="btn btn-ghost theme-toggle-btn"
-          id="btn-theme-toggle"
-          aria-label="Toggle dark mode"
-          title="Toggle dark mode"
-        >
-          <svg class="theme-icon-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
-          <svg class="theme-icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="5" />
-            <line x1="12" y1="1" x2="12" y2="3" />
-            <line x1="12" y1="21" x2="12" y2="23" />
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-            <line x1="1" y1="12" x2="3" y2="12" />
-            <line x1="21" y1="12" x2="23" y2="12" />
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-          </svg>
-        </button>
+        <div class="header-utility-cluster">
+          <a href="#/create" class="btn btn-primary btn-small header-quick-new" id="header-quick-new" title="New GST invoice (Alt+N)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>New invoice</span>
+          </a>
+          <button
+            type="button"
+            class="btn btn-ghost theme-toggle-btn"
+            id="btn-theme-toggle"
+            aria-label="Toggle dark mode"
+            title="Toggle dark mode"
+          >
+            <svg class="theme-icon-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg class="theme-icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5" />
+              <line x1="12" y1="1" x2="12" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="23" />
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+              <line x1="1" y1="12" x2="3" y2="12" />
+              <line x1="21" y1="12" x2="23" y2="12" />
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="header-avatar-btn"
+            id="btn-header-profile"
+            aria-label="Open profile"
+            title="Account &amp; profile"
+          >
+            <span class="eb-avatar eb-avatar--sm" data-user-avatar aria-hidden="true">U</span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -848,126 +875,164 @@
             <button type="button" class="btn btn-secondary hidden" id="btn-settings-cancel-top">Cancel</button>
           </div>
         </div>
-        <fieldset id="settings-fieldset" class="settings-fieldset" disabled>
-          <label>
-            Business / seller name
-            <input type="text" id="set-name" required maxlength="200" />
-          </label>
-          <p class="settings-account-period-tip muted small">
-            <span class="settings-label-row">Account period on invoices
-              <span class="info-tip">
-                <button type="button" class="info-tip-btn" aria-label="About account period on invoices" aria-expanded="false" aria-controls="tip-settings-fy">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                </button>
-                <span class="info-tip-panel" id="tip-settings-fy" role="tooltip">The signatory line prints <strong>For … A/c YYYY–YYYY</strong> using the India financial year (Apr–Mar) from each invoice’s date, same as the suffix in the invoice number (e.g. <strong>1/2026-2027</strong>). Computed automatically; not a separate setting.</span>
-              </span>
-            </span>
-          </p>
-          <label>
-            Address
-            <textarea id="set-address" rows="3" required maxlength="1000"></textarea>
-          </label>
-          <label>
-            Phone
-            <input type="tel" id="set-phone" required maxlength="20" />
-          </label>
-          <label>
-            GSTIN
-            <input type="text" id="set-gstin" maxlength="15" placeholder="Optional" />
-          </label>
-          <label>
-            Email
-            <input type="email" id="set-email" maxlength="120" placeholder="Optional" />
-          </label>
-          <label>
-            State name
-            <input type="text" id="set-state-name" list="gst-states-datalist" maxlength="80" placeholder="e.g. Tamil Nadu" />
-          </label>
-          <label>
-            State code
-            <input type="text" id="set-state-code" maxlength="5" placeholder="e.g. 33" />
-          </label>
-          <div class="inline-two">
-            <label>
-              PAN (optional)
-              <input type="text" id="set-pan" maxlength="10" placeholder="e.g. AAAAA0000A" />
-            </label>
-            <label>
-              UDYAM Reg No. (optional)
-              <input type="text" id="set-udyam" maxlength="30" />
-            </label>
-          </div>
-          <label>
-            Contact (additional) (optional)
-            <input type="text" id="set-contact-extra" maxlength="80" placeholder="Extra phone / contact" />
-          </label>
-          <h2 class="h2-small">GST rates (on taxable value)</h2>
-          <p class="muted small">Used on every new invoice. CGST + SGST (intra-state).</p>
-          <div class="inline-two">
-            <label>
-              CGST %
-              <input type="number" id="set-cgst-pct" min="0" max="100" step="0.01" value="2.5" />
-            </label>
-            <label>
-              SGST %
-              <input type="number" id="set-sgst-pct" min="0" max="100" step="0.01" value="2.5" />
-            </label>
-          </div>
-          <h2 class="h2-small">Bank details</h2>
-          <label>
-            Account holder name
-            <input type="text" id="set-acc-holder" maxlength="120" />
-          </label>
-          <label>
-            Bank name
-            <input type="text" id="set-bank-name" maxlength="100" />
-          </label>
-          <label>
-            Branch
-            <input type="text" id="set-bank-branch" maxlength="120" />
-          </label>
-          <label>
-            Account number
-            <input type="text" id="set-bank-account" maxlength="30" />
-          </label>
-          <label>
-            IFSC
-            <input type="text" id="set-bank-ifsc" maxlength="20" />
-          </label>
-          <label>
-            UPI ID (optional — for invoice payment links &amp; WhatsApp reminders)
-            <input type="text" id="set-upi-id" maxlength="100" placeholder="e.g. yourbusiness@okaxis" />
-          </label>
-          <label>
-            Invoice number prefix (optional, max 6 chars — A–Z, 0–9, hyphen)
-            <input type="text" id="set-invoice-prefix" maxlength="6" placeholder="e.g. INV or ST" />
-            <span class="muted small" id="set-invoice-prefix-preview">Preview: 1/2026-2027</span>
-          </label>
-          <label>
-            Jurisdiction line (optional, footer)
-            <input type="text" id="set-jurisdiction" maxlength="200" placeholder="e.g. Subject to Salem Jurisdiction" />
-          </label>
-          <h2 class="h2-small">Business branding (Logo &amp; Stamp / Signature)</h2>
-          <p class="muted small">Upload optional PNG/JPG/WebP images (auto-compressed on your device) to print on invoices and thermal receipts.</p>
-          <div class="branding-upload-grid">
-            <div class="branding-upload-card">
-              <span class="branding-upload-label">Business logo</span>
-              <img id="set-logo-preview" class="branding-preview-img hidden" alt="Business logo preview" />
-              <input type="file" id="set-logo-file" accept="image/png,image/jpeg,image/webp" />
-              <button type="button" class="btn btn-ghost btn-small hidden" id="btn-set-logo-clear">Remove logo</button>
+        <div class="settings-enterprise-layout">
+          <nav class="settings-tabs-nav" id="settings-tabs-nav" role="tablist" aria-label="Settings sections">
+            <button type="button" class="settings-tab-btn is-active" role="tab" aria-selected="true" data-settings-tab="profile">Business profile</button>
+            <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="gst">Tax &amp; GST</button>
+            <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="bank">Bank &amp; UPI</button>
+            <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="invoicing">Invoicing &amp; terms</button>
+            <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="branding">Branding</button>
+          </nav>
+          <fieldset id="settings-fieldset" class="settings-fieldset settings-panels-wrap" disabled>
+            <div class="settings-tab-panel" data-settings-panel="profile">
+              <label>
+                Business / seller name
+                <input type="text" id="set-name" required maxlength="200" />
+              </label>
+              <label>
+                Address
+                <textarea id="set-address" rows="3" required maxlength="1000"></textarea>
+              </label>
+              <div class="inline-two">
+                <label>
+                  Phone
+                  <input type="tel" id="set-phone" required maxlength="20" />
+                </label>
+                <label>
+                  Extra contact (optional)
+                  <input type="text" id="set-contact-extra" maxlength="80" placeholder="Extra phone / contact" />
+                </label>
+              </div>
+              <label>
+                Email
+                <input type="email" id="set-email" maxlength="120" placeholder="Optional" />
+              </label>
             </div>
-            <div class="branding-upload-card">
-              <span class="branding-upload-label">Stamp / Signature</span>
-              <img id="set-stamp-preview" class="branding-preview-img hidden" alt="Stamp or signature preview" />
-              <input type="file" id="set-stamp-file" accept="image/png,image/jpeg,image/webp" />
-              <button type="button" class="btn btn-ghost btn-small hidden" id="btn-set-stamp-clear">Remove stamp</button>
+
+            <div class="settings-tab-panel hidden" data-settings-panel="gst" hidden>
+              <div class="inline-two">
+                <label>
+                  GSTIN (auto-fills State, PAN &amp; Jurisdiction)
+                  <input type="text" id="set-gstin" maxlength="15" placeholder="e.g. 33AAAAA0000A1Z5" />
+                </label>
+                <label>
+                  PAN (optional)
+                  <input type="text" id="set-pan" maxlength="10" placeholder="e.g. AAAAA0000A" />
+                </label>
+              </div>
+              <div class="inline-two">
+                <label>
+                  State name
+                  <input type="text" id="set-state-name" list="gst-states-datalist" maxlength="80" placeholder="e.g. Tamil Nadu" />
+                </label>
+                <label>
+                  State code
+                  <input type="text" id="set-state-code" maxlength="5" placeholder="e.g. 33" />
+                </label>
+              </div>
+              <label>
+                UDYAM Reg No. (optional)
+                <input type="text" id="set-udyam" maxlength="30" />
+              </label>
+              <h2 class="h2-small">Default GST slab</h2>
+              <div class="segmented-control" id="gst-slab-presets" role="group" aria-label="GST slab presets">
+                <button type="button" class="segmented-btn" data-gst-slab="0" aria-pressed="false">0%</button>
+                <button type="button" class="segmented-btn" data-gst-slab="5" aria-pressed="false">5%</button>
+                <button type="button" class="segmented-btn" data-gst-slab="12" aria-pressed="false">12%</button>
+                <button type="button" class="segmented-btn" data-gst-slab="18" aria-pressed="false">18%</button>
+                <button type="button" class="segmented-btn" data-gst-slab="28" aria-pressed="false">28%</button>
+              </div>
+              <div class="inline-two">
+                <label>
+                  CGST %
+                  <input type="number" id="set-cgst-pct" min="0" max="100" step="0.01" value="2.5" />
+                </label>
+                <label>
+                  SGST %
+                  <input type="number" id="set-sgst-pct" min="0" max="100" step="0.01" value="2.5" />
+                </label>
+              </div>
             </div>
-          </div>
-          <h2 class="h2-small">Terms &amp; conditions (printed on invoice)</h2>
-          <label>
-            <textarea id="set-terms" rows="5" maxlength="4000" placeholder="Optional — appears at bottom of PDF"></textarea>
-          </label>
-        </fieldset>
+
+            <div class="settings-tab-panel hidden" data-settings-panel="bank" hidden>
+              <label>
+                <span class="settings-label-row">
+                  <span>Account holder name</span>
+                  <button type="button" class="chip-action-btn" id="btn-acc-holder-copy">Same as business</button>
+                </span>
+                <input type="text" id="set-acc-holder" maxlength="120" />
+              </label>
+              <div class="inline-two">
+                <label>
+                  Bank name
+                  <input type="text" id="set-bank-name" maxlength="100" />
+                </label>
+                <label>
+                  Branch
+                  <input type="text" id="set-bank-branch" maxlength="120" />
+                </label>
+              </div>
+              <div class="inline-two">
+                <label>
+                  Account number
+                  <input type="text" id="set-bank-account" maxlength="30" />
+                </label>
+                <label>
+                  IFSC
+                  <input type="text" id="set-bank-ifsc" maxlength="20" />
+                </label>
+              </div>
+              <label>
+                UPI ID (for invoice Pay link &amp; WhatsApp reminders)
+                <input type="text" id="set-upi-id" maxlength="100" placeholder="e.g. yourbusiness@okaxis" />
+              </label>
+            </div>
+
+            <div class="settings-tab-panel hidden" data-settings-panel="invoicing" hidden>
+              <p class="settings-account-period-tip muted small">
+                <span class="settings-label-row">Account period on invoices
+                  <span class="info-tip">
+                    <button type="button" class="info-tip-btn" aria-label="About account period on invoices" aria-expanded="false" aria-controls="tip-settings-fy">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    </button>
+                    <span class="info-tip-panel" id="tip-settings-fy" role="tooltip">The signatory line prints <strong>For … A/c YYYY–YYYY</strong> using the India financial year (Apr–Mar) from each invoice’s date, same as the suffix in the invoice number (e.g. <strong>1/2026-2027</strong>). Computed automatically; not a separate setting.</span>
+                  </span>
+                </span>
+              </p>
+              <label>
+                Invoice number prefix (optional, max 6 chars — A–Z, 0–9, hyphen)
+                <input type="text" id="set-invoice-prefix" maxlength="6" placeholder="e.g. INV or ST" />
+                <span class="muted small" id="set-invoice-prefix-preview">Preview: 1/2026-2027</span>
+              </label>
+              <label>
+                Jurisdiction line (footer)
+                <input type="text" id="set-jurisdiction" maxlength="200" placeholder="e.g. Subject to Salem Jurisdiction" />
+              </label>
+              <label>
+                Terms &amp; conditions (printed on invoice)
+                <textarea id="set-terms" rows="5" maxlength="4000" placeholder="Optional — appears at bottom of PDF"></textarea>
+              </label>
+            </div>
+
+            <div class="settings-tab-panel hidden" data-settings-panel="branding" hidden>
+              <p class="muted small">Upload PNG/JPG/WebP images (auto-compressed locally) to print on A4 and thermal receipts.</p>
+              <div class="branding-upload-grid">
+                <div class="branding-upload-card">
+                  <span class="branding-upload-label">Business logo</span>
+                  <img id="set-logo-preview" class="branding-preview-img hidden" alt="Business logo preview" />
+                  <input type="file" id="set-logo-file" accept="image/png,image/jpeg,image/webp" />
+                  <button type="button" class="btn btn-ghost btn-small hidden" id="btn-set-logo-clear">Remove logo</button>
+                </div>
+                <div class="branding-upload-card">
+                  <span class="branding-upload-label">Stamp / Signature</span>
+                  <img id="set-stamp-preview" class="branding-preview-img hidden" alt="Stamp or signature preview" />
+                  <input type="file" id="set-stamp-file" accept="image/png,image/jpeg,image/webp" />
+                  <button type="button" class="btn btn-ghost btn-small hidden" id="btn-set-stamp-clear">Remove stamp</button>
+                </div>
+              </div>
+            </div>
+          </fieldset>
+        </div>
         <p class="form-error" id="settings-error" role="alert"></p>
         <p class="form-success" id="settings-success" role="status"></p>
         <div class="btn-row wrap settings-form-actions hidden" id="settings-form-actions">
@@ -1590,6 +1655,16 @@
           <span class="modal-heading-text">Profile</span>
         </h2>
         <p class="muted small">Your sign-in account. Email cannot be changed here.</p>
+        <div class="profile-avatar-row">
+          <span class="eb-avatar eb-avatar--lg" data-user-avatar aria-hidden="true">U</span>
+          <div class="profile-avatar-actions">
+            <label class="btn btn-secondary btn-small profile-avatar-upload-btn">
+              Change photo
+              <input type="file" id="profile-photo-file" accept="image/png,image/jpeg,image/webp" hidden />
+            </label>
+            <button type="button" class="btn btn-ghost btn-small" id="btn-profile-photo-remove">Remove</button>
+          </div>
+        </div>
         <p class="form-error" id="profile-modal-error" role="alert"></p>
         <label>
           Email
@@ -1966,7 +2041,7 @@
             GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.
           </p>
           <p class="app-footer-meta muted small">
-            App version <span id="footer-app-version">1.8.0</span>
+            App version <span id="footer-app-version">2.0.0</span>
           </p>
         </div>
 
