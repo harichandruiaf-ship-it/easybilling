@@ -3721,21 +3721,26 @@ function renderCustomersListFromCache() {
       const custInitials = escapeHtml(getInitials(custName, row.phone || ""));
       const custBg = pickAvatarColor(row.id || custName);
       const gstBadge = row.gstin ? `<span class="cust-gstin-pill">${escapeHtml(row.gstin)}</span>` : "";
-      li.innerHTML = `<div class="customer-card">
-        <div class="customer-card-head">
+      li.innerHTML = `<div class="customer-card customer-card--fullrow">
+        <div class="customer-card-left">
           <span class="eb-avatar eb-avatar--md" style="background:${custBg}" aria-hidden="true">${custInitials}</span>
           <div class="customer-card-title-wrap">
             <strong><a href="#/create?customer=${encodeURIComponent(row.id)}" class="customer-name-link">${escapeHtml(custName)}</a></strong>
             <div class="meta">${phone}${phone && addr ? " · " : ""}${addr}${(row.address || "").length > 80 ? "…" : ""} ${gstBadge}</div>
           </div>
         </div>
-        <div class="meta customer-outstanding-line"><span class="customer-outstanding-label">Outstanding:</span> <span class="customer-outstanding-value">₹ ${ob.toFixed(2)}</span></div>
-        <div class="btn-row customer-card-actions">
-          <a class="btn btn-secondary btn-small" href="#/create?customer=${encodeURIComponent(row.id)}">Use in invoice</a>
-          <button type="button" class="btn btn-secondary btn-small btn-show-customer-invoices" data-id="${escapeHtml(row.id)}" data-name="${escapeHtml(custName)}">Show invoices</button>
-          <button type="button" class="btn btn-secondary btn-small btn-pay-customer" data-id="${escapeHtml(row.id)}" title="Record payment received from this customer">Record receipt</button>
-          <button type="button" class="btn btn-secondary btn-small btn-edit-customer" data-id="${escapeHtml(row.id)}">Edit</button>
-          <button type="button" class="btn btn-ghost btn-small btn-del-customer" data-id="${escapeHtml(row.id)}">Delete</button>
+        <div class="customer-card-right">
+          <div class="customer-outstanding-pill ${ob > 0 ? "is-due" : ob < 0 ? "is-adv" : ""}">
+            <span class="customer-outstanding-label">Outstanding</span>
+            <strong class="customer-outstanding-value tabular-nums">₹ ${ob.toFixed(2)}</strong>
+          </div>
+          <div class="btn-row customer-card-actions">
+            <a class="btn btn-secondary btn-small" href="#/create?customer=${encodeURIComponent(row.id)}">+ Invoice</a>
+            <button type="button" class="btn btn-secondary btn-small btn-show-customer-invoices" data-id="${escapeHtml(row.id)}" data-name="${escapeHtml(custName)}">Show invoices</button>
+            <button type="button" class="btn btn-secondary btn-small btn-pay-customer" data-id="${escapeHtml(row.id)}" title="Record payment received from this customer">Record receipt</button>
+            <button type="button" class="btn btn-secondary btn-small btn-edit-customer" data-id="${escapeHtml(row.id)}">Edit</button>
+            <button type="button" class="btn btn-ghost btn-small btn-del-customer" data-id="${escapeHtml(row.id)}">Delete</button>
+          </div>
         </div>
       </div>`;
       listEl.appendChild(li);

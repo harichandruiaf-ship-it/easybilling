@@ -169,7 +169,7 @@
               <button type="button" class="nav-profile-dropdown-item" id="nav-profile-theme" role="menuitem">Toggle dark / light mode</button>
               <div class="export-menu-divider"></div>
               <a href="#/help" class="nav-profile-dropdown-item" role="menuitem">Help centre</a>
-              <a href="#/about" class="nav-profile-dropdown-item" role="menuitem">About (v2.4.0)</a>
+              <a href="#/about" class="nav-profile-dropdown-item" role="menuitem">About (v2.4.1)</a>
               <div class="export-menu-divider"></div>
               <button type="button" class="nav-profile-dropdown-item nav-profile-dropdown-item--danger" id="btn-nav-signout" role="menuitem">Sign out</button>
             </div>
@@ -279,7 +279,13 @@
     </nav>
 
     <main id="app-main">
-    <p class="loading-msg" id="boot-loading">Loading…</p>
+    <div class="loading-msg eb-boot-loader" id="boot-loading" role="status">
+      <div class="eb-loader-mark" aria-hidden="true">
+        <span class="eb-loader-ring"></span>
+        <img src="icons/icon-192.png" alt="" width="34" height="34" class="eb-loader-icon" decoding="async" />
+      </div>
+      <span class="eb-loader-label">Loading Easy Billing…</span>
+    </div>
 
     <!-- Login -->
     <section id="view-login" class="view login-view" hidden>
@@ -711,15 +717,20 @@
               <option value="partial">Partial</option>
             </select>
           </label>
-          <label class="report-filter-field">
+          <div class="report-filter-field">
             <span class="report-filter-label">
               Account FY
-              <span class="report-info-badge report-info-badge--inline" title="Optional — narrows results to invoices in that India financial year within the selected date range.">i</span>
+              <span class="info-tip report-info-tip--inline">
+                <button type="button" class="info-tip-btn" aria-label="About Account FY filter" aria-expanded="false" aria-controls="tip-report-fy">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                </button>
+                <span class="info-tip-panel" id="tip-report-fy" role="tooltip">Optional India financial year (Apr–Mar) filter. Narrows the report to invoices whose number suffix belongs to that FY within the selected date range.</span>
+              </span>
             </span>
-            <select id="report-account-period">
+            <select id="report-account-period" aria-label="Account FY">
               <option value="">All FYs</option>
             </select>
-          </label>
+          </div>
         </div>
         <div id="report-custom-dates" class="report-custom-dates hidden">
           <label>
@@ -2201,7 +2212,7 @@
             GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.
           </p>
           <p class="app-footer-meta muted small">
-            App version <span id="footer-app-version">2.4.0</span>
+            App version <span id="footer-app-version">2.4.1</span>
           </p>
         </div>
 
@@ -2333,8 +2344,12 @@
   </nav>
 
   <div id="app-loading-overlay" class="app-loading-overlay hidden" aria-hidden="true" role="status">
-    <div class="app-loading-panel">
-      <div class="app-loading-spinner" aria-hidden="true"></div>
+    <div class="app-loading-panel eb-loader-panel">
+      <div class="eb-loader-mark" aria-hidden="true">
+        <span class="eb-loader-ring"></span>
+        <span class="eb-loader-ring eb-loader-ring--inner"></span>
+        <img src="icons/icon-192.png" alt="" width="34" height="34" class="eb-loader-icon" decoding="async" />
+      </div>
       <p class="app-loading-text">Loading…</p>
     </div>
   </div>

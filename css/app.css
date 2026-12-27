@@ -3023,13 +3023,13 @@ body.login-screen-active #app-main {
 .customers-sort-label select {
   min-width: 11rem;
   min-height: 2.75rem;
-  padding: 0.45rem 0.65rem;
+  padding: 0.45rem 2.15rem 0.45rem 0.65rem;
   font: inherit;
   font-size: 0.95rem;
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--surface);
+  background-color: var(--surface);
   box-shadow: var(--shadow);
 }
 
@@ -3055,13 +3055,13 @@ body.login-screen-active #app-main {
 .history-sort-label select {
   min-width: 12rem;
   min-height: 2.75rem;
-  padding: 0.45rem 0.65rem;
+  padding: 0.45rem 2.15rem 0.45rem 0.65rem;
   font: inherit;
   font-size: 0.95rem;
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--surface);
+  background-color: var(--surface);
   box-shadow: var(--shadow);
 }
 
@@ -10701,5 +10701,263 @@ select,
 @media (max-width: 640px) {
   .history-view-toggle {
     margin-left: 0;
+  }
+}
+
+/* ============================================================================
+ * v2.4.1 — Single-Row Customer Cards, Aligned Toolbars, Custom Brand Loader
+ * & Working Reports Info Tooltips
+ * ============================================================================ */
+
+/* Single full-width customer card per row with right-aligned action strip */
+@media (min-width: 900px) {
+  #customers-list.invoice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  .customer-card--fullrow {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: 0.95rem 1.2rem;
+  }
+}
+
+.customer-card--fullrow {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.customer-card-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.customer-card-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.customer-outstanding-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 120px;
+  padding-right: 0.85rem;
+  border-right: 1px solid var(--border);
+}
+
+.customer-outstanding-pill .customer-outstanding-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.customer-outstanding-pill .customer-outstanding-value {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.customer-outstanding-pill.is-due .customer-outstanding-value {
+  color: #b42318;
+}
+
+.customer-outstanding-pill.is-adv .customer-outstanding-value {
+  color: #15803d;
+}
+
+[data-theme="dark"] .customer-outstanding-pill.is-due .customer-outstanding-value {
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .customer-outstanding-pill.is-adv .customer-outstanding-value {
+  color: #6ee7b7;
+}
+
+.customer-card--fullrow .customer-card-actions {
+  margin: 0;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+}
+
+@media (max-width: 899px) {
+  .customer-card--fullrow {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .customer-card-right {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+
+  .customer-outstanding-pill {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 0;
+    border-right: none;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .customer-card--fullrow .customer-card-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* Pixel-aligned Customer Toolbar & Invoice Sort Bar */
+.customers-toolbar,
+.history-sort-bar {
+  align-items: flex-end !important;
+}
+
+.customers-toolbar .page-search-input,
+.customers-toolbar .customers-sort-label select,
+.customers-toolbar #customers-sort-dir,
+.customers-toolbar .customers-view-toggle,
+.customers-toolbar #btn-customers-add,
+.history-sort-bar .history-sort-label select,
+.history-sort-bar #hist-sort-dir,
+.history-sort-bar .history-view-toggle {
+  height: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.customers-toolbar .customers-view-toggle,
+.history-sort-bar .history-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+}
+
+.customers-toolbar .customers-view-toggle .segmented-btn,
+.history-sort-bar .history-view-toggle .segmented-btn {
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.85rem;
+}
+
+.customers-toolbar #customers-sort-dir,
+.customers-toolbar #btn-customers-add,
+.history-sort-bar #hist-sort-dir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/* Reports interactive info-tip alignment */
+.report-card-head .info-tip {
+  flex-shrink: 0;
+}
+
+.report-card-head .info-tip-panel {
+  right: 0;
+  left: auto;
+}
+
+.report-info-tip--inline {
+  margin-left: 0.3rem;
+  vertical-align: middle;
+}
+
+/* Custom Branded Easy Billing Loader */
+.eb-boot-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  padding: 3.5rem 1rem;
+}
+
+.eb-loader-panel {
+  padding: 1.5rem 2rem;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 18px 46px rgba(10, 36, 29, 0.24);
+  gap: 0.85rem;
+}
+
+[data-theme="dark"] .eb-loader-panel {
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
+}
+
+.eb-loader-mark {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eb-loader-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  object-fit: cover;
+  box-shadow: 0 4px 12px rgba(26, 95, 74, 0.28);
+  animation: eb-loader-pulse 1.6s ease-in-out infinite;
+  position: relative;
+  z-index: 2;
+}
+
+.eb-loader-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(26, 95, 74, 0.16);
+  border-top-color: var(--primary);
+  border-right-color: #34d399;
+  animation: app-spin 0.95s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+}
+
+.eb-loader-ring--inner {
+  inset: 7px;
+  border-width: 2px;
+  border-color: rgba(52, 211, 153, 0.12);
+  border-bottom-color: #6ee7b7;
+  animation: app-spin 1.4s linear infinite reverse;
+}
+
+.eb-loader-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+@keyframes eb-loader-pulse {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
   }
 }

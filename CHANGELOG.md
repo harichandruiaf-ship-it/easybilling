@@ -11,6 +11,25 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
+## [2.4.1] — 2026-12-27 *(Single-Row Customer Cards, Aligned Toolbars, Custom Brand Loader & Working Reports Info Popovers)*
+
+**Fixed**
+- **Customer Directory Cards (`js/app.js`, `css/app.css`):** Restored **single full-width card per row** layout on desktop with avatar/name/address on the left and color-coded Outstanding pill + crisp single-line action buttons (`+ Invoice · Show invoices · Record receipt · Edit · Delete`) aligned neatly on the right.
+- **Customer & Invoice Toolbar Alignment (`css/app.css`):** Locked `Search`, `Sort by`, direction button (`Name A → Z` / `Newest first`), `Cards | Table` toggle, and `Add customer` onto a uniform `44px` height and shared baseline (`align-items: flex-end`), and replaced remaining `background:` shorthands with `background-color:`.
+- **Reports `ⓘ` Info Icons (`js/reports.js`, `index.html`, `css/app.css`):** Replaced static `title`-only badges with interactive **`infoTipHtml()`** popovers (desktop hover/click, keyboard focus, AND mobile tap) across **Account FY filter**, all 5 charts, **GSTR-3B**, **Receivables Aging**, **Recent invoices**, and **Summary by bucket**.
+
+**Added / Enhanced**
+- **Custom Easy Billing Brand Loader (`index.html`, `css/app.css`):** Upgraded both the boot loader (`#boot-loading`) and global action overlay (`#app-loading-overlay`) with our `icons/icon-192.png` emblem inside counter-rotating emerald orbital rings and a soft pulsing halo (dark & light mode aware).
+
+**Changed**
+- Bumped `sw.js` `CACHE_NAME` to `easy-billing-v51`.
+- Synced app version to `2.4.1` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Modified: `CHANGELOG.md`, `css/app.css`, `index.html`, `js/app.js`, `js/app-version.js`, `js/reports.js`, `package.json`, `sw.js`
+
+---
+
 ## [2.4.0] — 2026-12-27 *(Full-Width Data Layouts, Invoice Register Table View & Clear Receipt Labels)*
 
 **Added / Enhanced**

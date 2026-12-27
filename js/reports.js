@@ -23,6 +23,7 @@ import {
 } from "./aging-and-ledger.js";
 import { listDeletedInvoicesForUser } from "./invoices.js";
 import { listMoneyTransactionsForCustomer } from "./payments.js";
+import { infoTipHtml } from "./info-tip.js";
 import { listOpenQuickOrders } from "./quick-orders.js";
 import { listItems } from "./items.js";
 import { parseAndValidateBackupJson, restoreBackupToFirestore } from "./backup-restore.js";
@@ -478,35 +479,35 @@ async function renderReportBody(invoices, customers, settings) {
         <div class="report-chart-card report-chart-card--wide">
           <div class="report-card-head">
             <h3 class="report-card-title">Revenue trend</h3>
-            <span class="report-info-badge" title="Total billed value grouped by ${bucketModeLabelEsc} for the selected filters.">i</span>
+            ${infoTipHtml(`Total billed invoice value grouped by <strong>${bucketModeLabelEsc}</strong> for the active period and filters.`, { label: "About Revenue trend" })}
           </div>
           <div class="report-chart-inner report-chart-inner--tall"><canvas id="report-canvas-trend"></canvas></div>
         </div>
         <div class="report-chart-card">
           <div class="report-card-head">
             <h3 class="report-card-title">Invoices by status</h3>
-            <span class="report-info-badge" title="Count of Paid, Unpaid, and Partial invoices in this period.">i</span>
+            ${infoTipHtml("Count of <strong>Paid</strong>, <strong>Unpaid</strong>, and <strong>Partial</strong> invoices matching your current filters.", { label: "About Invoices by status" })}
           </div>
           <div class="report-chart-inner"><canvas id="report-canvas-pay-count"></canvas></div>
         </div>
         <div class="report-chart-card">
           <div class="report-card-head">
             <h3 class="report-card-title">GST split</h3>
-            <span class="report-info-badge" title="Breakdown of CGST, SGST (intra-state) and IGST (inter-state) taxes.">i</span>
+            ${infoTipHtml("Breakdown of <strong>CGST &amp; SGST</strong> (intra-state) vs <strong>IGST</strong> (inter-state) tax liability across matching invoices.", { label: "About GST split" })}
           </div>
           <div class="report-chart-inner"><canvas id="report-canvas-tax"></canvas></div>
         </div>
         <div class="report-chart-card report-chart-card--wide">
           <div class="report-card-head">
             <h3 class="report-card-title">Top customers</h3>
-            <span class="report-info-badge" title="Top 10 customers ranked by total billed value in this period.">i</span>
+            ${infoTipHtml("Up to 10 highest-billing customers ranked by total invoice amount for this period.", { label: "About Top customers" })}
           </div>
           <div class="report-chart-inner report-chart-inner--tall"><canvas id="report-canvas-customers"></canvas></div>
         </div>
         <div class="report-chart-card report-chart-card--wide">
           <div class="report-card-head">
             <h3 class="report-card-title">Payment methods</h3>
-            <span class="report-info-badge" title="Number of invoices grouped by selected payment mode.">i</span>
+            ${infoTipHtml("Number of invoices recorded under each payment mode (Credit sale, Cash, UPI, Bank, Cheque, Card).", { label: "About Payment methods" })}
           </div>
           <div class="report-chart-inner report-chart-inner--tall"><canvas id="report-canvas-methods"></canvas></div>
         </div>
@@ -516,7 +517,7 @@ async function renderReportBody(invoices, customers, settings) {
     <div class="card report-gstr3b-card">
       <div class="report-card-head">
         <h3 class="h3-small report-card-title">GSTR-3B Table 3.1(a) — Outward taxable supplies summary</h3>
-        <span class="report-info-badge" title="Matches GSTR-3B Table 3.1(a) taxable outward supplies totals for GST return filing.">i</span>
+        ${infoTipHtml("Summarizes taxable value, IGST, CGST, SGST, and total tax liability to help prepare monthly/quarterly <strong>GSTR-3B Table 3.1(a)</strong> filings.", { label: "About GSTR-3B summary" })}
       </div>
       ${(() => {
         const g3 = buildGstr3bSummary(filtered);
@@ -533,7 +534,7 @@ async function renderReportBody(invoices, customers, settings) {
     <div class="card report-aging-card">
       <div class="report-card-head">
         <h3 class="h3-small report-card-title">Receivables aging (active unpaid &amp; partial invoices)</h3>
-        <span class="report-info-badge" title="Overdue buckets measured from invoice date to today for open balances.">i</span>
+        ${infoTipHtml("Groups unpaid and partially paid invoice balances by age (<strong>0–30, 31–60, 61–90, 90+ days</strong>) measured from invoice date to today.", { label: "About Receivables aging" })}
       </div>
       <div class="aging-grid">
         ${computeReceivablesAging(filtered)
@@ -552,7 +553,7 @@ async function renderReportBody(invoices, customers, settings) {
       <div class="card report-table-card">
         <div class="report-card-head">
           <h3 class="h3-small report-card-title">Recent invoices (period)</h3>
-          <span class="report-info-badge" title="Latest 15 matching invoices. Export CSV for all rows.">i</span>
+          ${infoTipHtml("Shows the latest 15 invoices matching your filters. Use <strong>Export ▾ → Report CSV</strong> for the complete list.", { label: "About Recent invoices" })}
         </div>
         <div class="table-wrap">
           <table class="report-table">
@@ -585,7 +586,7 @@ async function renderReportBody(invoices, customers, settings) {
       <div class="card report-table-card">
         <div class="report-card-head">
           <h3 class="h3-small report-card-title">Summary by bucket (${bucketModeLabelEsc})</h3>
-          <span class="report-info-badge" title="Tabular breakdown matching the Revenue trend chart above.">i</span>
+          ${infoTipHtml("Exact tabular totals matching each bar or point in the <strong>Revenue trend</strong> chart above.", { label: "About Summary by bucket" })}
         </div>
         <div class="table-wrap">
           <table class="report-table">
