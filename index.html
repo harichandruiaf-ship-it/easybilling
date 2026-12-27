@@ -169,7 +169,7 @@
               <button type="button" class="nav-profile-dropdown-item" id="nav-profile-theme" role="menuitem">Toggle dark / light mode</button>
               <div class="export-menu-divider"></div>
               <a href="#/help" class="nav-profile-dropdown-item" role="menuitem">Help centre</a>
-              <a href="#/about" class="nav-profile-dropdown-item" role="menuitem">About (v2.2.0)</a>
+              <a href="#/about" class="nav-profile-dropdown-item" role="menuitem">About (v2.3.0)</a>
               <div class="export-menu-divider"></div>
               <button type="button" class="nav-profile-dropdown-item nav-profile-dropdown-item--danger" id="btn-nav-signout" role="menuitem">Sign out</button>
             </div>
@@ -652,7 +652,16 @@
       </p>
 
       <div class="card report-filters">
-        <h2 class="h2-small report-filters-heading">Filters</h2>
+        <div class="report-filters-top-row">
+          <h2 class="h2-small report-filters-heading">Period &amp; Filters</h2>
+          <div class="segmented-control report-period-pills" id="report-period-pills" role="group" aria-label="Quick report period">
+            <button type="button" class="segmented-btn" data-report-preset="today">Today</button>
+            <button type="button" class="segmented-btn" data-report-preset="this_month">Month</button>
+            <button type="button" class="segmented-btn" data-report-preset="this_quarter">Quarter</button>
+            <button type="button" class="segmented-btn" data-report-preset="this_fy_india">FY</button>
+            <button type="button" class="segmented-btn" data-report-preset="custom">Custom</button>
+          </div>
+        </div>
         <div class="report-filters-grid">
           <label class="report-filter-field">
             Period
@@ -1057,12 +1066,17 @@
 
     <!-- Create invoice -->
     <section id="view-create" class="view container container-wide" hidden>
-      <h1 id="create-page-title" class="page-title">
-        <span class="page-title-icon" aria-hidden="true">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-        </span>
-        <span class="page-title-text" id="create-page-title-text">New GST invoice</span>
-      </h1>
+      <div class="create-head-bar">
+        <h1 id="create-page-title" class="page-title">
+          <span class="page-title-icon" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          </span>
+          <span class="page-title-text" id="create-page-title-text">New GST invoice</span>
+        </h1>
+        <button type="button" class="btn btn-secondary btn-small create-live-preview-toggle" id="btn-toggle-live-preview" aria-pressed="false" title="Show real-time invoice summary beside the form">
+          Live preview
+        </button>
+      </div>
       <p class="page-quick-links muted small">
         <a href="#/dashboard" class="text-link">Dashboard</a>
         <span class="page-quick-sep" aria-hidden="true">·</span>
@@ -1080,326 +1094,355 @@
           <button type="button" class="btn btn-ghost btn-small" id="btn-create-qo-hide-banner">Hide note</button>
         </div>
       </div>
-      <form id="form-invoice" class="card form-block" novalidate>
-        <h2 class="h2-small">Customer</h2>
-        <label class="inv-customer-search-label">
-          Load saved customer
-          <div class="inv-customer-combobox" id="inv-customer-combobox">
-            <input
-              type="search"
-              id="inv-customer-search"
-              class="inv-customer-search-input"
-              placeholder="Search by name…"
-              autocomplete="off"
-              spellcheck="false"
-              aria-autocomplete="list"
-              aria-controls="inv-customer-listbox"
-              aria-expanded="false"
-              role="combobox"
-            />
-            <input type="hidden" id="inv-customer-id" value="" />
-            <ul id="inv-customer-listbox" class="inv-customer-listbox hidden" role="listbox" hidden></ul>
+      <div class="create-workspace" id="create-workspace">
+      <form id="form-invoice" class="form-block inv-stepped-form" novalidate>
+        <section class="card inv-step-card">
+          <div class="inv-step-head">
+            <span class="inv-step-num" aria-hidden="true">1</span>
+            <div>
+              <h2 class="inv-step-title">Party &amp; invoice details</h2>
+              <p class="muted small inv-step-sub">Select a saved customer to autofill GSTIN, state &amp; address.</p>
+            </div>
           </div>
-        </label>
-        <p class="muted small">Preview the full invoice, then generate it to assign number, date, and save.</p>
-        <label>
-          Invoice date
-          <input type="date" id="inv-invoice-date" class="input-date" required autocomplete="off" />
-          <span class="muted small">Sets the financial year for the invoice number (India Apr–Mar). The sequence restarts on 1 April each year.</span>
-        </label>
+          <label class="inv-customer-search-label">
+            Load saved customer
+            <div class="inv-customer-combobox" id="inv-customer-combobox">
+              <input
+                type="search"
+                id="inv-customer-search"
+                class="inv-customer-search-input"
+                placeholder="Search by name…"
+                autocomplete="off"
+                spellcheck="false"
+                aria-autocomplete="list"
+                aria-controls="inv-customer-listbox"
+                aria-expanded="false"
+                role="combobox"
+              />
+              <input type="hidden" id="inv-customer-id" value="" />
+              <ul id="inv-customer-listbox" class="inv-customer-listbox hidden" role="listbox" hidden></ul>
+            </div>
+          </label>
+          <p class="muted small">Preview the full invoice, then generate it to assign number, date, and save.</p>
+          <label>
+            Invoice date
+            <input type="date" id="inv-invoice-date" class="input-date" required autocomplete="off" />
+            <span class="muted small">Sets the financial year for the invoice number (India Apr–Mar). The sequence restarts on 1 April each year.</span>
+          </label>
 
-        <h2 class="h2-small">Buyer (Bill to)</h2>
-        <label>
-          Name
-          <input type="text" id="inv-buyer-name" required maxlength="200" />
-        </label>
-        <label>
-          Address
-          <textarea id="inv-buyer-address" rows="2" required maxlength="1000"></textarea>
-        </label>
-        <label>
-          Phone
-          <input type="tel" id="inv-buyer-phone" required maxlength="20" />
-        </label>
-        <div class="inline-two">
+          <h3 class="h2-small">Buyer (Bill to)</h3>
           <label>
-            State
-            <input type="text" id="inv-buyer-state" list="gst-states-datalist" maxlength="80" placeholder="e.g. Tamil Nadu" />
+            Name
+            <input type="text" id="inv-buyer-name" required maxlength="200" />
           </label>
           <label>
-            State code
-            <input type="text" id="inv-buyer-state-code" maxlength="5" placeholder="e.g. 33" />
-          </label>
-        </div>
-        <label>
-          GSTIN (optional)
-          <input type="text" id="inv-buyer-gstin" maxlength="15" />
-        </label>
-        <div class="inline-two">
-          <label>
-            PAN / IT No. (optional)
-            <input type="text" id="inv-buyer-pan" maxlength="10" />
+            Address
+            <textarea id="inv-buyer-address" rows="2" required maxlength="1000"></textarea>
           </label>
           <label>
-            Place of supply (optional)
-            <input type="text" id="inv-place-of-supply" maxlength="120" />
-          </label>
-        </div>
-        <label>
-          Contact (optional)
-          <input type="text" id="inv-buyer-contact" maxlength="80" placeholder="Alternate contact no." />
-        </label>
-        <label>
-          Email (optional)
-          <input type="email" id="inv-buyer-email" maxlength="120" placeholder="Buyer email on invoice" />
-        </label>
-
-        <h2 class="h2-small">Consignee (Ship to)</h2>
-        <label class="check-row">
-          <input type="checkbox" id="inv-consignee-same" checked />
-          Same as buyer (name &amp; address)
-        </label>
-        <div id="inv-consignee-extra" class="hidden">
-          <label>
-            Consignee name
-            <input type="text" id="inv-consignee-name" maxlength="200" />
-          </label>
-          <label>
-            Consignee address
-            <textarea id="inv-consignee-address" rows="2" maxlength="1000"></textarea>
+            Phone
+            <input type="tel" id="inv-buyer-phone" required maxlength="20" />
           </label>
           <div class="inline-two">
             <label>
               State
-              <input type="text" id="inv-consignee-state" maxlength="80" />
+              <input type="text" id="inv-buyer-state" list="gst-states-datalist" maxlength="80" placeholder="e.g. Tamil Nadu" />
             </label>
             <label>
               State code
-              <input type="text" id="inv-consignee-state-code" maxlength="5" />
+              <input type="text" id="inv-buyer-state-code" maxlength="5" placeholder="e.g. 33" />
             </label>
           </div>
           <label>
-            Consignee GSTIN (optional)
-            <input type="text" id="inv-consignee-gstin" maxlength="15" />
+            GSTIN (optional)
+            <input type="text" id="inv-buyer-gstin" maxlength="15" />
           </label>
           <div class="inline-two">
             <label>
-              Consignee phone
-              <input type="tel" id="inv-consignee-phone" maxlength="20" />
+              PAN / IT No. (optional)
+              <input type="text" id="inv-buyer-pan" maxlength="10" />
             </label>
             <label>
-              Consignee email (optional)
-              <input type="email" id="inv-consignee-email" maxlength="120" />
+              Place of supply (optional)
+              <input type="text" id="inv-place-of-supply" maxlength="120" />
             </label>
           </div>
-        </div>
-
-        <details class="form-disclosure">
-          <summary class="form-disclosure-summary">
-            <span>Dispatch, PO &amp; transport details</span>
-            <span class="muted small">Optional</span>
-          </summary>
-          <div class="form-disclosure-body">
-            <p class="muted small">Empty cells print as — on the invoice. Dates use the calendar; stored as dd/mm/yyyy.</p>
-            <div class="invoice-dispatch-section">
-        <div class="inline-two">
-          <label>
-            Delivery note
-            <input type="text" id="inv-delivery-note" maxlength="80" autocomplete="off" />
-          </label>
-          <label>
-            Mode / terms of payment
-            <input type="text" id="inv-payment-terms" maxlength="120" autocomplete="off" />
-          </label>
-        </div>
-        <div class="inline-two">
-          <label>
-            Reference No.
-            <input type="text" id="inv-ref-no" maxlength="80" autocomplete="off" />
-          </label>
-          <label>
-            Reference date
-            <input type="date" id="inv-ref-date" class="input-date" autocomplete="off" />
-          </label>
-        </div>
-        <label>
-          Other references
-          <input type="text" id="inv-other-refs" maxlength="200" autocomplete="off" />
-        </label>
-        <div class="inline-two">
-          <label>
-            Buyer&apos;s order No.
-            <input type="text" id="inv-buyer-order-no" maxlength="80" autocomplete="off" />
-          </label>
-          <label>
-            Order dated
-            <input type="date" id="inv-buyer-order-date" class="input-date" autocomplete="off" />
-          </label>
-        </div>
-        <div class="inline-two">
-          <label>
-            Dispatch Doc No.
-            <input type="text" id="inv-dispatch-doc" maxlength="80" autocomplete="off" />
-          </label>
-          <label>
-            Delivery note date
-            <input type="date" id="inv-delivery-note-date" class="input-date" autocomplete="off" />
-          </label>
-        </div>
-        <div class="inline-two">
-          <label>
-            Dispatched through
-            <input type="text" id="inv-dispatch-through" maxlength="120" autocomplete="off" />
-          </label>
-          <label>
-            Destination
-            <input type="text" id="inv-destination" maxlength="120" autocomplete="off" />
-          </label>
-        </div>
-        <div class="inline-two">
-          <label>
-            Bill of Lading / LR-RR No.
-            <input type="text" id="inv-bol" maxlength="80" autocomplete="off" />
-          </label>
-          <label>
-            B/L or LR date (optional)
-            <input type="date" id="inv-bol-date" class="input-date" autocomplete="off" />
-          </label>
-        </div>
-        <label>
-          Motor Vehicle No.
-          <input type="text" id="inv-vehicle-no" maxlength="40" autocomplete="off" />
-        </label>
-        <label>
-          Terms of delivery
-          <textarea id="inv-terms-delivery" rows="3" maxlength="500" placeholder="Optional" autocomplete="off"></textarea>
-        </label>
-        </div>
-          </div>
-        </details>
-        <h2 class="h2-small">Payment</h2>
-        <p class="muted small" id="inv-outstanding-hint">
-          Balance before this invoice (dues or advance): <strong id="inv-customer-outstanding">—</strong>
-        </p>
-        <div class="inline-two">
-          <label>
-            Payment status
-            <span class="field-required" aria-hidden="true">*</span>
-            <select id="inv-payment-status" required autocomplete="off">
-              <option value="unpaid">Unpaid</option>
-              <option value="partial">Partial</option>
-              <option value="paid">Paid in full</option>
-            </select>
-          </label>
-          <label>
-            Payment method
-            <span class="field-required" aria-hidden="true">*</span>
-            <select id="inv-payment-method" required autocomplete="off">
-              <option value="credit_sale">Credit sale</option>
-              <option value="cash">Cash</option>
-              <option value="upi">UPI</option>
-              <option value="bank_transfer">Bank transfer</option>
-              <option value="cheque">Cheque</option>
-              <option value="card">Card</option>
-            </select>
-          </label>
-        </div>
-        <label id="inv-amount-paid-wrap" class="hidden">
-          Amount received on this invoice (₹) — only when partial; use customer page to record other collections
-          <span class="field-required" aria-hidden="true">*</span>
-          <input type="number" id="inv-amount-paid-on-invoice" min="0" step="0.01" placeholder="0" />
-        </label>
-
-        <h2 class="h2-small">Other</h2>
-        <label>
-          e-Way Bill No. (optional)
-          <input type="text" id="inv-eway" maxlength="30" />
-        </label>
-
-        <fieldset class="inv-supply-type-fieldset" aria-describedby="inv-supply-type-desc">
-          <legend class="h2-small">Transaction type</legend>
-          <p class="muted small" id="inv-supply-type-desc">Choose GST tax treatment (auto-updates tax preview below).</p>
-          <div class="inv-supply-type-options inv-supply-segmented">
-            <label class="inv-supply-pill">
-              <input type="radio" name="inv-supply-type" id="inv-supply-intra" value="intra" checked />
-              <span class="inv-supply-pill-body">
-                <strong>Intra-state</strong>
-                <small>Same state · CGST + SGST</small>
-              </span>
+          <div class="inline-two">
+            <label>
+              Contact (optional)
+              <input type="text" id="inv-buyer-contact" maxlength="80" placeholder="Alternate contact no." />
             </label>
-            <label class="inv-supply-pill">
-              <input type="radio" name="inv-supply-type" id="inv-supply-inter" value="inter" />
-              <span class="inv-supply-pill-body">
-                <strong>Inter-state</strong>
-                <small>Different states · IGST only</small>
-              </span>
+            <label>
+              Email (optional)
+              <input type="email" id="inv-buyer-email" maxlength="120" placeholder="Buyer email on invoice" />
             </label>
           </div>
-          <p class="muted small hidden" id="inv-inter-eway-hint">
-            Inter-state supplies of goods may require an e-way bill when above threshold; enter it under Other if applicable.
+
+          <h3 class="h2-small">Consignee (Ship to)</h3>
+          <label class="check-row">
+            <input type="checkbox" id="inv-consignee-same" checked />
+            Same as buyer (name &amp; address)
+          </label>
+          <div id="inv-consignee-extra" class="hidden">
+            <label>
+              Consignee name
+              <input type="text" id="inv-consignee-name" maxlength="200" />
+            </label>
+            <label>
+              Consignee address
+              <textarea id="inv-consignee-address" rows="2" maxlength="1000"></textarea>
+            </label>
+            <div class="inline-two">
+              <label>
+                State
+                <input type="text" id="inv-consignee-state" maxlength="80" />
+              </label>
+              <label>
+                State code
+                <input type="text" id="inv-consignee-state-code" maxlength="5" />
+              </label>
+            </div>
+            <label>
+              Consignee GSTIN (optional)
+              <input type="text" id="inv-consignee-gstin" maxlength="15" />
+            </label>
+            <div class="inline-two">
+              <label>
+                Consignee phone
+                <input type="tel" id="inv-consignee-phone" maxlength="20" />
+              </label>
+              <label>
+                Consignee email (optional)
+                <input type="email" id="inv-consignee-email" maxlength="120" />
+              </label>
+            </div>
+          </div>
+
+          <fieldset class="inv-supply-type-fieldset" aria-describedby="inv-supply-type-desc">
+            <legend class="h2-small">Transaction type</legend>
+            <p class="muted small" id="inv-supply-type-desc">Choose GST tax treatment (auto-updates tax preview below).</p>
+            <div class="inv-supply-type-options inv-supply-segmented">
+              <label class="inv-supply-pill">
+                <input type="radio" name="inv-supply-type" id="inv-supply-intra" value="intra" checked />
+                <span class="inv-supply-pill-body">
+                  <strong>Intra-state</strong>
+                  <small>Same state · CGST + SGST</small>
+                </span>
+              </label>
+              <label class="inv-supply-pill">
+                <input type="radio" name="inv-supply-type" id="inv-supply-inter" value="inter" />
+                <span class="inv-supply-pill-body">
+                  <strong>Inter-state</strong>
+                  <small>Different states · IGST only</small>
+                </span>
+              </label>
+            </div>
+            <p class="muted small hidden" id="inv-inter-eway-hint">
+              Inter-state supplies of goods may require an e-way bill when above threshold; enter it in step 3 if applicable.
+            </p>
+          </fieldset>
+        </section>
+
+        <section class="card inv-step-card">
+          <div class="inv-step-head">
+            <span class="inv-step-num" aria-hidden="true">2</span>
+            <div>
+              <h2 class="inv-step-title">Line items &amp; services</h2>
+              <p class="muted small inv-step-sub">Type to pick from Item Catalog or choose unit presets (Kgs, Pcs, Box…).</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="items-table" id="items-table">
+              <thead>
+                <tr>
+                  <th>Item name</th>
+                  <th>HSN/SAC</th>
+                  <th>Qty</th>
+                  <th>Per</th>
+                  <th>Rate</th>
+                  <th>Amount</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="items-tbody"></tbody>
+            </table>
+          </div>
+          <div class="btn-row wrap">
+            <button type="button" class="btn btn-secondary" id="btn-add-item">+ Add item</button>
+            <button type="button" class="btn btn-secondary" id="btn-open-item-catalog">Item catalog</button>
+          </div>
+          <datalist id="invoice-item-catalog-list"></datalist>
+          <datalist id="gst-states-datalist"></datalist>
+          <datalist id="unit-presets-datalist">
+            <option value="Kgs">Kilograms</option>
+            <option value="Gms">Grams</option>
+            <option value="Pcs">Pieces</option>
+            <option value="Nos">Numbers</option>
+            <option value="Box">Box</option>
+            <option value="Bag">Bag</option>
+            <option value="Bundle">Bundle</option>
+            <option value="Mtr">Metres</option>
+            <option value="Cm">Centimetres</option>
+            <option value="Ltr">Litres</option>
+            <option value="Ml">Millilitres</option>
+            <option value="Set">Set</option>
+            <option value="Pair">Pair</option>
+            <option value="Roll">Roll</option>
+            <option value="Sq.ft">Square feet</option>
+            <option value="Hrs">Hours</option>
+            <option value="Day">Days</option>
+            <option value="Job">Job / Service</option>
+          </datalist>
+        </section>
+
+        <section class="card inv-step-card">
+          <div class="inv-step-head">
+            <span class="inv-step-num" aria-hidden="true">3</span>
+            <div>
+              <h2 class="inv-step-title">Tax, discount &amp; payment</h2>
+              <p class="muted small inv-step-sub">Review GST breakdown, record immediate payments, or add transport info.</p>
+            </div>
+          </div>
+
+          <div class="totals-box" id="totals-preview">
+            <div class="totals-row">
+              <label for="inv-discount-pct" class="totals-discount-input-label">Discount % (optional)</label>
+              <input type="number" id="inv-discount-pct" min="0" max="100" step="0.01" value="0" class="totals-discount-input" />
+            </div>
+            <div class="totals-row hidden" id="tot-discount-row"><span id="tot-discount-label">Discount</span><span id="tot-discount-amt">−0.00</span></div>
+            <div class="totals-row"><span>Taxable value (subtotal)</span><span id="tot-sub">0.00</span></div>
+            <div id="totals-breakdown-intra">
+              <div class="totals-row"><span id="tot-cgst-label">CGST</span><span id="tot-cgst">0.00</span></div>
+              <div class="totals-row"><span id="tot-sgst-label">SGST</span><span id="tot-sgst">0.00</span></div>
+            </div>
+            <div id="totals-breakdown-inter" class="hidden">
+              <div class="totals-row"><span id="tot-igst-label">IGST</span><span id="tot-igst">0.00</span></div>
+            </div>
+            <div class="totals-row strong"><span>Total</span><span id="tot-total">0.00</span></div>
+          </div>
+
+          <h3 class="h2-small">Payment</h3>
+          <p class="muted small" id="inv-outstanding-hint">
+            Balance before this invoice (dues or advance): <strong id="inv-customer-outstanding">—</strong>
           </p>
-        </fieldset>
+          <div class="inline-two">
+            <label>
+              Payment status
+              <span class="field-required" aria-hidden="true">*</span>
+              <select id="inv-payment-status" required autocomplete="off">
+                <option value="unpaid">Unpaid</option>
+                <option value="partial">Partial</option>
+                <option value="paid">Paid in full</option>
+              </select>
+            </label>
+            <label>
+              Payment method
+              <span class="field-required" aria-hidden="true">*</span>
+              <select id="inv-payment-method" required autocomplete="off">
+                <option value="credit_sale">Credit sale</option>
+                <option value="cash">Cash</option>
+                <option value="upi">UPI</option>
+                <option value="bank_transfer">Bank transfer</option>
+                <option value="cheque">Cheque</option>
+                <option value="card">Card</option>
+              </select>
+            </label>
+          </div>
+          <label id="inv-amount-paid-wrap" class="hidden">
+            Amount received on this invoice (₹) — only when partial; use customer page to record other collections
+            <span class="field-required" aria-hidden="true">*</span>
+            <input type="number" id="inv-amount-paid-on-invoice" min="0" step="0.01" placeholder="0" />
+          </label>
 
-        <h2 class="h2-small">Items</h2>
-        <div class="table-wrap">
-          <table class="items-table" id="items-table">
-            <thead>
-              <tr>
-                <th>Item name</th>
-                <th>HSN/SAC</th>
-                <th>Qty</th>
-                <th>Per</th>
-                <th>Rate</th>
-                <th>Amount</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="items-tbody"></tbody>
-          </table>
-        </div>
-        <div class="btn-row wrap">
-          <button type="button" class="btn btn-secondary" id="btn-add-item">Add item</button>
-          <button type="button" class="btn btn-secondary" id="btn-open-item-catalog">Item catalog</button>
-        </div>
-        <datalist id="invoice-item-catalog-list"></datalist>
-        <datalist id="gst-states-datalist"></datalist>
-        <datalist id="unit-presets-datalist">
-          <option value="Kgs">Kilograms</option>
-          <option value="Gms">Grams</option>
-          <option value="Pcs">Pieces</option>
-          <option value="Nos">Numbers</option>
-          <option value="Box">Box</option>
-          <option value="Bag">Bag</option>
-          <option value="Bundle">Bundle</option>
-          <option value="Mtr">Metres</option>
-          <option value="Cm">Centimetres</option>
-          <option value="Ltr">Litres</option>
-          <option value="Ml">Millilitres</option>
-          <option value="Set">Set</option>
-          <option value="Pair">Pair</option>
-          <option value="Roll">Roll</option>
-          <option value="Sq.ft">Square feet</option>
-          <option value="Hrs">Hours</option>
-          <option value="Day">Days</option>
-          <option value="Job">Job / Service</option>
-        </datalist>
+          <label>
+            e-Way Bill No. (optional)
+            <input type="text" id="inv-eway" maxlength="30" />
+          </label>
 
-        <div class="totals-box" id="totals-preview">
-          <div class="totals-row">
-            <label for="inv-discount-pct" class="totals-discount-input-label">Discount % (optional)</label>
-            <input type="number" id="inv-discount-pct" min="0" max="100" step="0.01" value="0" class="totals-discount-input" />
-          </div>
-          <div class="totals-row hidden" id="tot-discount-row"><span id="tot-discount-label">Discount</span><span id="tot-discount-amt">−0.00</span></div>
-          <div class="totals-row"><span>Taxable value (subtotal)</span><span id="tot-sub">0.00</span></div>
-          <div id="totals-breakdown-intra">
-            <div class="totals-row"><span id="tot-cgst-label">CGST</span><span id="tot-cgst">0.00</span></div>
-            <div class="totals-row"><span id="tot-sgst-label">SGST</span><span id="tot-sgst">0.00</span></div>
-          </div>
-          <div id="totals-breakdown-inter" class="hidden">
-            <div class="totals-row"><span id="tot-igst-label">IGST</span><span id="tot-igst">0.00</span></div>
-          </div>
-          <div class="totals-row strong"><span>Total</span><span id="tot-total">0.00</span></div>
-        </div>
+          <details class="form-disclosure">
+            <summary class="form-disclosure-summary">
+              <span>Dispatch, PO &amp; transport details</span>
+              <span class="muted small">Optional</span>
+            </summary>
+            <div class="form-disclosure-body">
+              <p class="muted small">Empty cells print as — on the invoice. Dates use the calendar; stored as dd/mm/yyyy.</p>
+              <div class="invoice-dispatch-section">
+                <div class="inline-two">
+                  <label>
+                    Delivery note
+                    <input type="text" id="inv-delivery-note" maxlength="80" autocomplete="off" />
+                  </label>
+                  <label>
+                    Mode / terms of payment
+                    <input type="text" id="inv-payment-terms" maxlength="120" autocomplete="off" />
+                  </label>
+                </div>
+                <div class="inline-two">
+                  <label>
+                    Reference No.
+                    <input type="text" id="inv-ref-no" maxlength="80" autocomplete="off" />
+                  </label>
+                  <label>
+                    Reference date
+                    <input type="date" id="inv-ref-date" class="input-date" autocomplete="off" />
+                  </label>
+                </div>
+                <label>
+                  Other references
+                  <input type="text" id="inv-other-refs" maxlength="200" autocomplete="off" />
+                </label>
+                <div class="inline-two">
+                  <label>
+                    Buyer&apos;s order No.
+                    <input type="text" id="inv-buyer-order-no" maxlength="80" autocomplete="off" />
+                  </label>
+                  <label>
+                    Order dated
+                    <input type="date" id="inv-buyer-order-date" class="input-date" autocomplete="off" />
+                  </label>
+                </div>
+                <div class="inline-two">
+                  <label>
+                    Dispatch Doc No.
+                    <input type="text" id="inv-dispatch-doc" maxlength="80" autocomplete="off" />
+                  </label>
+                  <label>
+                    Delivery note date
+                    <input type="date" id="inv-delivery-note-date" class="input-date" autocomplete="off" />
+                  </label>
+                </div>
+                <div class="inline-two">
+                  <label>
+                    Dispatched through
+                    <input type="text" id="inv-dispatch-through" maxlength="120" autocomplete="off" />
+                  </label>
+                  <label>
+                    Destination
+                    <input type="text" id="inv-destination" maxlength="120" autocomplete="off" />
+                  </label>
+                </div>
+                <div class="inline-two">
+                  <label>
+                    Bill of Lading / LR-RR No.
+                    <input type="text" id="inv-bol" maxlength="80" autocomplete="off" />
+                  </label>
+                  <label>
+                    B/L or LR date (optional)
+                    <input type="date" id="inv-bol-date" class="input-date" autocomplete="off" />
+                  </label>
+                </div>
+                <label>
+                  Motor Vehicle No.
+                  <input type="text" id="inv-vehicle-no" maxlength="40" autocomplete="off" />
+                </label>
+                <label>
+                  Terms of delivery
+                  <textarea id="inv-terms-delivery" rows="3" maxlength="500" placeholder="Optional" autocomplete="off"></textarea>
+                </label>
+              </div>
+            </div>
+          </details>
+        </section>
 
         <p class="form-error" id="invoice-form-error" role="alert"></p>
         <div class="sticky-form-bar">
@@ -1410,6 +1453,14 @@
           <button type="submit" class="btn btn-primary" id="btn-save-invoice">Preview invoice</button>
         </div>
       </form>
+      <aside class="card inv-live-preview-pane hidden" id="inv-live-preview-pane" aria-label="Live invoice summary preview">
+        <div class="inv-live-preview-head">
+          <span class="inv-live-preview-badge">Live Preview</span>
+          <span class="muted small" id="inv-live-date-label">—</span>
+        </div>
+        <div id="inv-live-preview-body" class="inv-live-preview-body"></div>
+      </aside>
+      </div>
 
       <div id="invoice-preview-modal" class="invoice-preview-modal hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="invoice-preview-title">
         <div class="invoice-preview-backdrop" id="invoice-preview-backdrop" tabindex="-1"></div>
@@ -1475,10 +1526,30 @@
         <button type="button" class="btn btn-secondary btn-small" id="customers-sort-dir" title="Reverse sort order">
           <span id="customers-sort-dir-label">Name A → Z</span>
         </button>
+        <div class="segmented-control customers-view-toggle" id="customers-view-toggle" role="group" aria-label="Customer view layout">
+          <button type="button" class="segmented-btn is-active" data-cust-view="cards" aria-pressed="true" title="Card view">Cards</button>
+          <button type="button" class="segmented-btn" data-cust-view="table" aria-pressed="false" title="Table view">Table</button>
+        </div>
         <button type="button" class="btn btn-primary" id="btn-customers-add">Add customer</button>
       </div>
       <p class="muted" id="customers-empty">No customers yet. Use <strong>Add customer</strong> above or <a href="#/create" class="text-link">create an invoice</a> and save a new buyer.</p>
       <ul class="invoice-list" id="customers-list"></ul>
+      <div class="card customers-table-card hidden" id="customers-table-wrap">
+        <div class="table-wrap">
+          <table class="customers-data-table" aria-label="Customer directory table">
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th>GSTIN</th>
+                <th class="num">Outstanding (₹)</th>
+                <th class="cust-th-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="customers-table-tbody"></tbody>
+          </table>
+        </div>
+      </div>
       <nav class="pagination-wrap" id="customers-pagination" aria-label="Customer pages" hidden></nav>
     </section>
 
@@ -1611,7 +1682,13 @@
           <p class="form-error" id="customer-payment-error" role="alert"></p>
           <label>
             Amount received (₹)
-            <input type="number" id="pay-amount" min="0.01" step="0.01" required />
+            <div class="pay-amount-row">
+              <input type="number" id="pay-amount" min="0.01" step="0.01" required />
+              <button type="button" class="btn btn-secondary btn-small pay-full-balance-btn" id="btn-pay-full-balance" title="Fill full outstanding balance">
+                Pay full
+              </button>
+            </div>
+            <span class="muted small pay-remaining-preview" id="pay-remaining-preview" aria-live="polite"></span>
           </label>
           <label>
             Amount received date
@@ -1988,6 +2065,7 @@
       </div>
 
       <p class="muted small history-bulk-hint">Bulk download uses the same filters as the list below (max 100 invoices per ZIP).</p>
+      <div class="history-active-chips hidden" id="history-active-chips" role="region" aria-label="Active invoice filters"></div>
       <p class="muted small" id="history-count" hidden></p>
       <p class="muted" id="history-empty">No invoices yet. <a href="#/create" class="text-link">Create your first invoice</a>.</p>
       <ul class="invoice-list" id="history-list"></ul>
@@ -2083,7 +2161,7 @@
             GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.
           </p>
           <p class="app-footer-meta muted small">
-            App version <span id="footer-app-version">2.2.0</span>
+            App version <span id="footer-app-version">2.3.0</span>
           </p>
         </div>
 

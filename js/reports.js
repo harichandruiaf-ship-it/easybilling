@@ -206,8 +206,36 @@ function wireFiltersOnce() {
   const pdf = document.getElementById("report-download-pdf");
   const csv = document.getElementById("report-download-csv");
 
+  const pillsWrap = document.getElementById("report-period-pills");
+  const syncPeriodPills = () => {
+    const val = presetEl?.value || "";
+    pillsWrap?.querySelectorAll("[data-report-preset]").forEach((btn) => {
+      btn.classList.toggle("is-active", (btn.getAttribute("data-report-preset") || "") === val);
+    });
+  };
+  syncPeriodPills();
+
   presetEl?.addEventListener("change", () => {
     syncCustomRangeVisibility();
+    syncPeriodPills();
+  });
+
+  pillsWrap?.addEventListener("click", (e) => {
+    const btn = e.target.closest?.("[data-report-preset]");
+    if (!btn || !presetEl) return;
+    const val = btn.getAttribute("data-report-preset") || "";
+    if (!val) return;
+    presetEl.value = val;
+    syncCustomRangeVisibility();
+    syncPeriodPills();
+    if (val !== "custom") {
+      runRefreshFromCache().catch((ex) => {
+        console.error("[reports period pill]", ex);
+        showToast(ex?.message || "Could not refresh report.", { type: "error" });
+      });
+    } else {
+      document.getElementById("report-from")?.focus();
+    }
   });
 
   const refreshOnFilter = () => {
@@ -448,25 +476,48 @@ async function renderReportBody(invoices, customers, settings) {
         : `<div class="report-charts">
       <div class="report-charts-grid">
         <div class="report-chart-card report-chart-card--wide">
+          <div class="report-card-head">
+            <h3 class="report-card-title">Revenue trend</h3>
+            <span class="report-info-badge" title="Total billed value grouped by ${bucketModeLabelEsc} for the selected filters.">i</span>
+          </div>
           <div class="report-chart-inner report-chart-inner--tall"><canvas id="report-canvas-trend"></canvas></div>
         </div>
         <div class="report-chart-card">
+          <div class="report-card-head">
+            <h3 class="report-card-title">Invoices by status</h3>
+            <span class="report-info-badge" title="Count of Paid, Unpaid, and Partial invoices in this period.">i</span>
+          </div>
           <div class="report-chart-inner"><canvas id="report-canvas-pay-count"></canvas></div>
         </div>
         <div class="report-chart-card">
+          <div class="report-card-head">
+            <h3 class="report-card-title">GST split</h3>
+            <span class="report-info-badge" title="Breakdown of CGST, SGST (intra-state) and IGST (inter-state) taxes.">i</span>
+          </div>
           <div class="report-chart-inner"><canvas id="report-canvas-tax"></canvas></div>
         </div>
         <div class="report-chart-card report-chart-card--wide">
+          <div class="report-card-head">
+            <h3 class="report-card-title">Top customers</h3>
+            <span class="report-info-badge" title="Top 10 customers ranked by total billed value in this period.">i</span>
+          </div>
           <div class="report-chart-inner report-chart-inner--tall"><canvas id="report-canvas-customers"></canvas></div>
         </div>
         <div class="report-chart-card report-chart-card--wide">
+          <div class="report-card-head">
+            <h3 class="report-card-title">Payment methods</h3>
+            <span class="report-info-badge" title="Number of invoices grouped by selected payment mode.">i</span>
+          </div>
           <div class="report-chart-inner report-chart-inner--tall"><canvas id="report-canvas-methods"></canvas></div>
         </div>
       </div>
     </div>
 
     <div class="card report-gstr3b-card">
-      <h3 class="h3-small">GSTR-3B Table 3.1(a) — Outward taxable supplies summary</h3>
+      <div class="report-card-head">
+        <h3 class="h3-small report-card-title">GSTR-3B Table 3.1(a) — Outward taxable supplies summary</h3>
+        <span class="report-info-badge" title="Matches GSTR-3B Table 3.1(a) taxable outward supplies totals for GST return filing.">i</span>
+      </div>
       ${(() => {
         const g3 = buildGstr3bSummary(filtered);
         return `<div class="gstr3b-grid">
@@ -480,7 +531,10 @@ async function renderReportBody(invoices, customers, settings) {
     </div>
 
     <div class="card report-aging-card">
-      <h3 class="h3-small">Receivables aging (active unpaid &amp; partial invoices)</h3>
+      <div class="report-card-head">
+        <h3 class="h3-small report-card-title">Receivables aging (active unpaid &amp; partial invoices)</h3>
+        <span class="report-info-badge" title="Overdue buckets measured from invoice date to today for open balances.">i</span>
+      </div>
       <div class="aging-grid">
         ${computeReceivablesAging(filtered)
           .buckets.map(
@@ -496,7 +550,10 @@ async function renderReportBody(invoices, customers, settings) {
 
     <div class="report-tables-grid">
       <div class="card report-table-card">
-        <h3 class="h3-small">Recent invoices (period)</h3>
+        <div class="report-card-head">
+          <h3 class="h3-small report-card-title">Recent invoices (period)</h3>
+          <span class="report-info-badge" title="Latest 15 matching invoices. Export CSV for all rows.">i</span>
+        </div>
         <div class="table-wrap">
           <table class="report-table">
             <thead>
@@ -526,7 +583,10 @@ async function renderReportBody(invoices, customers, settings) {
         </div>
       </div>
       <div class="card report-table-card">
-        <h3 class="h3-small">Summary by bucket (${bucketModeLabelEsc})</h3>
+        <div class="report-card-head">
+          <h3 class="h3-small report-card-title">Summary by bucket (${bucketModeLabelEsc})</h3>
+          <span class="report-info-badge" title="Tabular breakdown matching the Revenue trend chart above.">i</span>
+        </div>
         <div class="table-wrap">
           <table class="report-table">
             <thead>
@@ -626,7 +686,7 @@ async function renderReportBody(invoices, customers, settings) {
               responsive: true,
               maintainAspectRatio: false,
               plugins: {
-                title: { display: true, text: "Revenue trend", color: chartTitleColor, font: { size: 13 } },
+                title: { display: false, text: "Revenue trend", color: chartTitleColor, font: { size: 13 } },
                 legend: { display: false },
               },
               scales: { x: rAxisX, y: rAxisY },
@@ -649,7 +709,7 @@ async function renderReportBody(invoices, customers, settings) {
               responsive: true,
               maintainAspectRatio: false,
               plugins: {
-                title: { display: true, text: "Revenue trend", color: chartTitleColor, font: { size: 13 } },
+                title: { display: false, text: "Revenue trend", color: chartTitleColor, font: { size: 13 } },
                 legend: { display: false },
               },
               scales: { x: rAxisX, y: rAxisY },
@@ -676,7 +736,7 @@ async function renderReportBody(invoices, customers, settings) {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          title: { display: true, text: "Invoices by status", color: chartTitleColor, font: { size: 13 } },
+          title: { display: false, text: "Invoices by status", color: chartTitleColor, font: { size: 13 } },
           legend: { position: "bottom", ...rLegend },
         },
       },
@@ -702,7 +762,7 @@ async function renderReportBody(invoices, customers, settings) {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          title: { display: true, text: "GST split", color: chartTitleColor, font: { size: 13 } },
+          title: { display: false, text: "GST split", color: chartTitleColor, font: { size: 13 } },
           legend: { position: "bottom", ...rLegend },
         },
       },
@@ -734,7 +794,7 @@ async function renderReportBody(invoices, customers, settings) {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          title: { display: true, text: "Top customers", color: chartTitleColor, font: { size: 13 } },
+          title: { display: false, text: "Top customers", color: chartTitleColor, font: { size: 13 } },
           legend: { display: false },
         },
         scales: { x: { ticks: { color: chartTickColor }, grid: { color: chartGridColor }, beginAtZero: true }, y: { ticks: { color: chartTickColor }, grid: { display: false } } },
@@ -763,7 +823,7 @@ async function renderReportBody(invoices, customers, settings) {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          title: { display: true, text: "Payment methods", color: chartTitleColor, font: { size: 13 } },
+          title: { display: false, text: "Payment methods", color: chartTitleColor, font: { size: 13 } },
           legend: { display: false },
         },
         scales: { x: rAxisX, y: rAxisY },
@@ -989,6 +1049,125 @@ function downloadReportPdf() {
 
     y += 4;
     sectionRule();
+
+    /* --- Embedded Chart.js PNGs (light ink for white-paper PDF) --- */
+    const chartEntries = [
+      ["trend", "Revenue trend", true],
+      ["payCount", "Invoices by status", false],
+      ["tax", "GST split", false],
+      ["customers", "Top customers", true],
+      ["methods", "Payment methods", true],
+    ];
+    const captures = [];
+    const chartsMap = state.chartsByKey || {};
+    const isDarkNow = document.documentElement.getAttribute("data-theme") === "dark";
+    for (const [key, label, isWide] of chartEntries) {
+      const ch = chartsMap[key];
+      if (!ch || typeof ch.toBase64Image !== "function") continue;
+      let prevTitleColor = null;
+      let prevLegendColor = null;
+      const prevScales = [];
+      try {
+        if (isDarkNow && ch.options) {
+          if (ch.options.plugins?.title) {
+            prevTitleColor = ch.options.plugins.title.color;
+            ch.options.plugins.title.color = "#1c1f1e";
+          }
+          if (ch.options.plugins?.legend?.labels) {
+            prevLegendColor = ch.options.plugins.legend.labels.color;
+            ch.options.plugins.legend.labels.color = "#1c1f1e";
+          }
+          if (ch.options.scales) {
+            Object.values(ch.options.scales).forEach((ax) => {
+              prevScales.push([ax, ax?.ticks?.color, ax?.grid?.color]);
+              if (ax?.ticks) ax.ticks.color = "#4b5563";
+              if (ax?.grid && ax.grid.display !== false) ax.grid.color = "rgba(0,0,0,0.08)";
+            });
+          }
+          ch.update("none");
+        }
+        const imgData = ch.toBase64Image("image/png", 1);
+        const wPx = ch.canvas?.width || 600;
+        const hPx = ch.canvas?.height || 300;
+        captures.push({ label, isWide, imgData, ratio: hPx / Math.max(1, wPx) });
+      } catch (_) {
+        /* skip chart if canvas tainted/destroyed */
+      } finally {
+        if (isDarkNow && ch.options) {
+          if (prevTitleColor !== null && ch.options.plugins?.title) {
+            ch.options.plugins.title.color = prevTitleColor;
+          }
+          if (prevLegendColor !== null && ch.options.plugins?.legend?.labels) {
+            ch.options.plugins.legend.labels.color = prevLegendColor;
+          }
+          prevScales.forEach(([ax, tc, gc]) => {
+            if (ax?.ticks && tc !== undefined) ax.ticks.color = tc;
+            if (ax?.grid && gc !== undefined) ax.grid.color = gc;
+          });
+          try {
+            ch.update("none");
+          } catch (_) {}
+        }
+      }
+    }
+
+    if (captures.length) {
+      ensureRoom(75);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(26, 95, 74);
+      doc.text("Charts & visual breakdown", margin, y);
+      doc.setTextColor(0, 0, 0);
+      y += 6;
+
+      let pendingHalf = null;
+      const flushHalf = (item, x, wMm) => {
+        const hMm = Math.min(62, Math.max(38, wMm * item.ratio));
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.setTextColor(31, 41, 37);
+        doc.text(item.label, x + 1, y + 3);
+        doc.setTextColor(0, 0, 0);
+        doc.setDrawColor(225, 232, 229);
+        doc.setLineWidth(0.25);
+        doc.roundedRect(x, y + 4.5, wMm, hMm + 2, 1.5, 1.5);
+        doc.addImage(item.imgData, "PNG", x + 1, y + 5.5, wMm - 2, hMm);
+        return hMm + 9.5;
+      };
+
+      for (const cap of captures) {
+        if (cap.isWide) {
+          if (pendingHalf) {
+            const hUsed = flushHalf(pendingHalf, margin, (maxW - 6) / 2);
+            y += hUsed;
+            pendingHalf = null;
+          }
+          const hMm = Math.min(72, Math.max(40, maxW * cap.ratio));
+          ensureRoom(hMm + 8);
+          y += flushHalf(cap, margin, maxW);
+        } else {
+          if (!pendingHalf) {
+            pendingHalf = cap;
+          } else {
+            const halfW = (maxW - 6) / 2;
+            const h1 = Math.min(62, Math.max(38, halfW * pendingHalf.ratio));
+            const h2 = Math.min(62, Math.max(38, halfW * cap.ratio));
+            ensureRoom(Math.max(h1, h2) + 8);
+            const u1 = flushHalf(pendingHalf, margin, halfW);
+            const u2 = flushHalf(cap, margin + halfW + 6, halfW);
+            y += Math.max(u1, u2);
+            pendingHalf = null;
+          }
+        }
+      }
+      if (pendingHalf) {
+        const halfW = (maxW - 6) / 2;
+        ensureRoom(68);
+        y += flushHalf(pendingHalf, margin, halfW);
+      }
+      y += 2;
+      sectionRule();
+    }
 
     /* --- Invoice table --- */
     doc.setFont("helvetica", "bold");

@@ -11,6 +11,31 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
+## [2.3.0] — 2026-12-27 *(Reports Redesign + PDF Charts, 3-Step Invoice Form + Live Preview, Nav Polish, Filter Chips, Customers Table & Pay Quick-Fill)*
+
+**Added / Enhanced**
+- **Reports redesign & embedded PDF charts (`js/reports.js`, `index.html`, `css/app.css`):**
+  - Added quick segmented **Period pills** (`Today · Month · Quarter · FY · Custom`) synced directly with `#report-preset` for one-tap report switching.
+  - Added modern **card headers with `ⓘ` info tooltip badges** across all chart, GSTR-3B, Receivables Aging, and summary table cards (removed duplicate inner Chart.js titles).
+  - Embedded **crisp Chart.js PNGs** (`Revenue trend`, `Invoices by status`, `GST split`, `Top customers`, `Payment methods`) directly into **Download PDF** exports — automatically rendering with print-ready light ink on white paper even when exporting from Dark Mode.
+- **New Invoice form overhaul (`index.html`, `js/invoice-form.js`, `js/app.js`, `css/app.css`):**
+  - Reorganized `#form-invoice` into **3 clean numbered step cards**: `1. Party & invoice details`, `2. Line items & services`, and `3. Tax, discount & payment`.
+  - Fixed sticky bottom bar grand total (`#sticky-tot-total`) to update live on every item/discount/tax change.
+  - Added desktop (`≥1120px`) **`Live preview`** split-pane toggle showing real-time buyer info, supply type & status badges, itemized lines, taxes, and grand total beside the form.
+- **Navigation bar & sidebar polish (`css/app.css`):** Deepened emerald gradient harmony, refined active left-accent pill glow and icon highlight, crisp section group spacing, and subtle hover transitions.
+- **History active filter chips (`index.html`, `js/app.js`, `css/app.css`):** Added dynamic removable filter chips above `#history-list` showing active search, status, date preset, FY, customer, payment method, min/max amount, and advanced filters — plus one-tap `Clear all`.
+- **Customers Cards ↔ Table toggle (`index.html`, `js/app.js`, `css/app.css`):** Added segmented `Cards | Table` toggle persisted in `localStorage` (`eb_customers_view_mode`) with a modern sortable data table (Avatar, Name, Phone, GSTIN pill, `tabular-nums` Outstanding color-coding, and quick `+ Inv / Invoices / Pay / Edit / ✕` actions).
+- **Payment modal `Pay full` quick-fill (`index.html`, `js/app.js`, `css/app.css`):** Added one-tap **`Pay full`** button beside the received amount input plus live remaining/settled/advance preview.
+
+**Changed**
+- Bumped `sw.js` `CACHE_NAME` to `easy-billing-v48`.
+- Synced app version to `2.3.0` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Modified: `CHANGELOG.md`, `css/app.css`, `index.html`, `js/app.js`, `js/app-version.js`, `js/invoice-form.js`, `js/reports.js`, `package.json`, `sw.js`
+
+---
+
 ## [2.2.0] — 2026-12-27 *(Master UI/UX Fixes: Reports Crash Fix, White Header Icons, Dark Mode Overhaul, Collapsible History Filters, Unit Presets & 2 New Graphs)*
 
 **Fixed**

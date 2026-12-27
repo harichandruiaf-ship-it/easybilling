@@ -399,6 +399,11 @@ export function initInvoiceForm(opts) {
     if (elSgst) elSgst.textContent = t.sgst.toFixed(2);
     if (elIgst) elIgst.textContent = (t.igst ?? 0).toFixed(2);
     if (elTot) elTot.textContent = t.total.toFixed(2);
+    const elStickyTot = document.getElementById("sticky-tot-total");
+    if (elStickyTot) {
+      elStickyTot.textContent = `₹${t.total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    window.dispatchEvent(new CustomEvent("eb-invoice-form-updated", { detail: { totals: t } }));
     return t;
   }
 

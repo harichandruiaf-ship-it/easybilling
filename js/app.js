@@ -801,7 +801,9 @@ function renderHistoryPage() {
   listEl.innerHTML = "";
   const cacheTotal = historyCache?.length ?? 0;
   if (!historyCache) return;
-  const filtered = filterHistoryRows(historyCache, readHistoryCriteria());
+  const criteria = readHistoryCriteria();
+  renderHistoryActiveChips(criteria);
+  const filtered = filterHistoryRows(historyCache, criteria);
   const sorted = sortHistoryFilteredRows(filtered);
   const pag = paginateSlice(sorted, historyPageIndex, HISTORY_PAGE_SIZE);
   historyPageIndex = pag.pageIndex;
@@ -2904,6 +2906,8 @@ async function openCustomerPaymentModal(customerId) {
   if (forEl) forEl.textContent = c.name ? `Customer: ${c.name}` : "";
   const outEl = document.getElementById("customer-payment-outstanding");
   if (outEl) outEl.textContent = `₹ ${round2(Number(c.outstandingBalance) || 0).toFixed(2)}`;
+  window.__ebPayModalOutstanding = round2(Number(c.outstandingBalance) || 0);
+  if (typeof window.__ebSyncPayPreview === "function") window.__ebSyncPayPreview();
 
   const form = document.getElementById("form-customer-payment");
   if (form) form.reset();
@@ -3008,6 +3012,8 @@ function setupCustomerPaymentModal() {
       const c = await getCustomerById(db, paymentCustomerId);
       const outEl = document.getElementById("customer-payment-outstanding");
       if (outEl && c) outEl.textContent = `₹ ${round2(Number(c.outstandingBalance) || 0).toFixed(2)}`;
+      if (c) window.__ebPayModalOutstanding = round2(Number(c.outstandingBalance) || 0);
+      if (typeof window.__ebSyncPayPreview === "function") window.__ebSyncPayPreview();
       await renderCustomersPage();
     } catch (ex) {
       showToast(firestorePermissionHint(ex) || ex.message || "Could not revoke.", { type: "error" });
@@ -3475,83 +3481,30 @@ function wireCustomersSearch() {
   });
 }
 
-function renderCustomersListFromCache() {
-  const listEl = document.getElementById("customers-list");
-  const emptyEl = document.getElementById("customers-empty");
-  const pagEl = document.getElementById("customers-pagination");
-  if (!listEl || !emptyEl) return;
-  listEl.innerHTML = "";
-  const all = customersPageCache;
-  if (!all || !all.length) {
-    emptyEl.hidden = false;
-    emptyEl.innerHTML =
-      'No customers yet. Use <strong>Add customer</strong> above or <a href="#/create" class="text-link">create an invoice</a> and save a new buyer.';
-    if (pagEl) {
-      pagEl.innerHTML = "";
-      pagEl.hidden = true;
-    }
-    return;
+function getCustomersViewMode() {
+  try {
+    return localStorage.getItem("eb_customers_view_mode") === "table" ? "table" : "cards";
+  } catch (_) {
+    return "cards";
   }
-  const q = document.getElementById("customers-search")?.value ?? "";
-  if (q !== customersListSearchKey) {
-    customersListSearchKey = q;
-    customersListPageIndex = 0;
-  }
-  const rows = sortCustomerRows(all.filter((row) => matchesSearchTokens(customerSearchBlob(row), q)));
-  if (!rows.length) {
-    emptyEl.hidden = false;
-    emptyEl.innerHTML =
-      'No customers match your search. Clear the search box above to see all customers.';
-    if (pagEl) {
-      pagEl.innerHTML = "";
-      pagEl.hidden = true;
-    }
-    return;
-  }
-  const pag = paginateSlice(rows, customersListPageIndex, CUSTOMERS_PAGE_SIZE);
-  customersListPageIndex = pag.pageIndex;
-  emptyEl.hidden = true;
-  emptyEl.innerHTML =
-    'No customers yet. Use <strong>Add customer</strong> above or <a href="#/create" class="text-link">create an invoice</a> and save a new buyer.';
-  for (const row of pag.slice) {
-    const li = document.createElement("li");
-    li.className = "customer-row";
-    const phone = escapeHtml(row.phone || "");
-    const addr = escapeHtml((row.address || "").slice(0, 80));
-    const ob = round2(Number(row.outstandingBalance) || 0);
-    const custName = row.name || "";
-    const custInitials = escapeHtml(getInitials(custName, row.phone || ""));
-    const custBg = pickAvatarColor(row.id || custName);
-    const gstBadge = row.gstin ? `<span class="cust-gstin-pill">${escapeHtml(row.gstin)}</span>` : "";
-    li.innerHTML = `<div class="customer-card">
-      <div class="customer-card-head">
-        <span class="eb-avatar eb-avatar--md" style="background:${custBg}" aria-hidden="true">${custInitials}</span>
-        <div class="customer-card-title-wrap">
-          <strong><a href="#/create?customer=${encodeURIComponent(row.id)}" class="customer-name-link">${escapeHtml(custName)}</a></strong>
-          <div class="meta">${phone}${phone && addr ? " · " : ""}${addr}${(row.address || "").length > 80 ? "…" : ""} ${gstBadge}</div>
-        </div>
-      </div>
-      <div class="meta customer-outstanding-line"><span class="customer-outstanding-label">Outstanding:</span> <span class="customer-outstanding-value">₹ ${ob.toFixed(2)}</span></div>
-      <div class="btn-row customer-card-actions">
-        <a class="btn btn-secondary btn-small" href="#/create?customer=${encodeURIComponent(row.id)}">Use in invoice</a>
-        <button type="button" class="btn btn-secondary btn-small btn-show-customer-invoices" data-id="${escapeHtml(row.id)}" data-name="${escapeHtml(custName)}">Show invoices</button>
-        <button type="button" class="btn btn-secondary btn-small btn-pay-customer" data-id="${escapeHtml(row.id)}">Record payment</button>
-        <button type="button" class="btn btn-secondary btn-small btn-edit-customer" data-id="${escapeHtml(row.id)}">Edit</button>
-        <button type="button" class="btn btn-ghost btn-small btn-del-customer" data-id="${escapeHtml(row.id)}">Delete</button>
-      </div>
-    </div>`;
-    listEl.appendChild(li);
-  }
-  mountPaginationBar(pagEl, {
-    pageIndex: pag.pageIndex,
-    pageSize: CUSTOMERS_PAGE_SIZE,
-    total: rows.length,
-    onPageChange: (i) => {
-      customersListPageIndex = i;
-      renderCustomersListFromCache();
-    },
+}
+
+function setCustomersViewMode(mode) {
+  const safe = mode === "table" ? "table" : "cards";
+  try {
+    localStorage.setItem("eb_customers_view_mode", safe);
+  } catch (_) {}
+  const wrap = document.getElementById("customers-view-toggle");
+  wrap?.querySelectorAll("[data-cust-view]").forEach((btn) => {
+    const active = btn.getAttribute("data-cust-view") === safe;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
   });
-  listEl.querySelectorAll(".btn-show-customer-invoices").forEach((btn) => {
+}
+
+function bindCustomerActionButtons(scopeEl) {
+  if (!scopeEl) return;
+  scopeEl.querySelectorAll(".btn-show-customer-invoices").forEach((btn) => {
     btn.addEventListener("click", () => {
       const cid = btn.getAttribute("data-id");
       const nm = btn.getAttribute("data-name") || "";
@@ -3559,7 +3512,7 @@ function renderCustomersListFromCache() {
       openCustomerInvoicesModal(cid, nm);
     });
   });
-  listEl.querySelectorAll(".btn-pay-customer").forEach((btn) => {
+  scopeEl.querySelectorAll(".btn-pay-customer").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const cid = btn.getAttribute("data-id");
       if (!cid) return;
@@ -3570,7 +3523,7 @@ function renderCustomersListFromCache() {
       }
     });
   });
-  listEl.querySelectorAll(".btn-edit-customer").forEach((btn) => {
+  scopeEl.querySelectorAll(".btn-edit-customer").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const cid = btn.getAttribute("data-id");
       if (!cid) return;
@@ -3581,7 +3534,7 @@ function renderCustomersListFromCache() {
       }
     });
   });
-  listEl.querySelectorAll(".btn-del-customer").forEach((btn) => {
+  scopeEl.querySelectorAll(".btn-del-customer").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const cid = btn.getAttribute("data-id");
       if (!cid) return;
@@ -3604,6 +3557,131 @@ function renderCustomersListFromCache() {
         showToast(firestorePermissionHint(ex) || ex.message || "Could not delete customer.", { type: "error" });
       }
     });
+  });
+}
+
+function renderCustomersListFromCache() {
+  const listEl = document.getElementById("customers-list");
+  const tableWrap = document.getElementById("customers-table-wrap");
+  const tableBody = document.getElementById("customers-table-tbody");
+  const emptyEl = document.getElementById("customers-empty");
+  const pagEl = document.getElementById("customers-pagination");
+  if (!listEl || !emptyEl) return;
+  listEl.innerHTML = "";
+  if (tableBody) tableBody.innerHTML = "";
+  const viewMode = getCustomersViewMode();
+  setCustomersViewMode(viewMode);
+  const all = customersPageCache;
+  if (!all || !all.length) {
+    emptyEl.hidden = false;
+    tableWrap?.classList.add("hidden");
+    listEl.classList.remove("hidden");
+    emptyEl.innerHTML =
+      'No customers yet. Use <strong>Add customer</strong> above or <a href="#/create" class="text-link">create an invoice</a> and save a new buyer.';
+    if (pagEl) {
+      pagEl.innerHTML = "";
+      pagEl.hidden = true;
+    }
+    return;
+  }
+  const q = document.getElementById("customers-search")?.value ?? "";
+  if (q !== customersListSearchKey) {
+    customersListSearchKey = q;
+    customersListPageIndex = 0;
+  }
+  const rows = sortCustomerRows(all.filter((row) => matchesSearchTokens(customerSearchBlob(row), q)));
+  if (!rows.length) {
+    emptyEl.hidden = false;
+    tableWrap?.classList.add("hidden");
+    listEl.classList.remove("hidden");
+    emptyEl.innerHTML =
+      'No customers match your search. Clear the search box above to see all customers.';
+    if (pagEl) {
+      pagEl.innerHTML = "";
+      pagEl.hidden = true;
+    }
+    return;
+  }
+  const pag = paginateSlice(rows, customersListPageIndex, CUSTOMERS_PAGE_SIZE);
+  customersListPageIndex = pag.pageIndex;
+  emptyEl.hidden = true;
+  emptyEl.innerHTML =
+    'No customers yet. Use <strong>Add customer</strong> above or <a href="#/create" class="text-link">create an invoice</a> and save a new buyer.';
+
+  if (viewMode === "table" && tableWrap && tableBody) {
+    listEl.classList.add("hidden");
+    tableWrap.classList.remove("hidden");
+    for (const row of pag.slice) {
+      const tr = document.createElement("tr");
+      const custName = row.name || "";
+      const custInitials = escapeHtml(getInitials(custName, row.phone || ""));
+      const custBg = pickAvatarColor(row.id || custName);
+      const ob = round2(Number(row.outstandingBalance) || 0);
+      const gst = row.gstin ? `<span class="cust-gstin-pill">${escapeHtml(row.gstin)}</span>` : '<span class="muted small">—</span>';
+      tr.innerHTML = `
+        <td>
+          <div class="cust-table-name-cell">
+            <span class="eb-avatar eb-avatar--sm" style="background:${custBg}" aria-hidden="true">${custInitials}</span>
+            <a href="#/create?customer=${encodeURIComponent(row.id)}" class="customer-name-link">${escapeHtml(custName)}</a>
+          </div>
+        </td>
+        <td class="tabular-nums">${escapeHtml(row.phone || "—")}</td>
+        <td>${gst}</td>
+        <td class="num tabular-nums ${ob > 0 ? "is-due" : ob < 0 ? "is-adv" : ""}">₹ ${ob.toFixed(2)}</td>
+        <td>
+          <div class="cust-table-actions">
+            <a class="btn btn-secondary btn-small" href="#/create?customer=${encodeURIComponent(row.id)}" title="New invoice">+ Inv</a>
+            <button type="button" class="btn btn-secondary btn-small btn-show-customer-invoices" data-id="${escapeHtml(row.id)}" data-name="${escapeHtml(custName)}">Invoices</button>
+            <button type="button" class="btn btn-secondary btn-small btn-pay-customer" data-id="${escapeHtml(row.id)}">Pay</button>
+            <button type="button" class="btn btn-secondary btn-small btn-edit-customer" data-id="${escapeHtml(row.id)}">Edit</button>
+            <button type="button" class="btn btn-ghost btn-small btn-del-customer" data-id="${escapeHtml(row.id)}" aria-label="Delete customer">✕</button>
+          </div>
+        </td>`;
+      tableBody.appendChild(tr);
+    }
+    bindCustomerActionButtons(tableBody);
+  } else {
+    tableWrap?.classList.add("hidden");
+    listEl.classList.remove("hidden");
+    for (const row of pag.slice) {
+      const li = document.createElement("li");
+      li.className = "customer-row";
+      const phone = escapeHtml(row.phone || "");
+      const addr = escapeHtml((row.address || "").slice(0, 80));
+      const ob = round2(Number(row.outstandingBalance) || 0);
+      const custName = row.name || "";
+      const custInitials = escapeHtml(getInitials(custName, row.phone || ""));
+      const custBg = pickAvatarColor(row.id || custName);
+      const gstBadge = row.gstin ? `<span class="cust-gstin-pill">${escapeHtml(row.gstin)}</span>` : "";
+      li.innerHTML = `<div class="customer-card">
+        <div class="customer-card-head">
+          <span class="eb-avatar eb-avatar--md" style="background:${custBg}" aria-hidden="true">${custInitials}</span>
+          <div class="customer-card-title-wrap">
+            <strong><a href="#/create?customer=${encodeURIComponent(row.id)}" class="customer-name-link">${escapeHtml(custName)}</a></strong>
+            <div class="meta">${phone}${phone && addr ? " · " : ""}${addr}${(row.address || "").length > 80 ? "…" : ""} ${gstBadge}</div>
+          </div>
+        </div>
+        <div class="meta customer-outstanding-line"><span class="customer-outstanding-label">Outstanding:</span> <span class="customer-outstanding-value">₹ ${ob.toFixed(2)}</span></div>
+        <div class="btn-row customer-card-actions">
+          <a class="btn btn-secondary btn-small" href="#/create?customer=${encodeURIComponent(row.id)}">Use in invoice</a>
+          <button type="button" class="btn btn-secondary btn-small btn-show-customer-invoices" data-id="${escapeHtml(row.id)}" data-name="${escapeHtml(custName)}">Show invoices</button>
+          <button type="button" class="btn btn-secondary btn-small btn-pay-customer" data-id="${escapeHtml(row.id)}">Record payment</button>
+          <button type="button" class="btn btn-secondary btn-small btn-edit-customer" data-id="${escapeHtml(row.id)}">Edit</button>
+          <button type="button" class="btn btn-ghost btn-small btn-del-customer" data-id="${escapeHtml(row.id)}">Delete</button>
+        </div>
+      </div>`;
+      listEl.appendChild(li);
+    }
+    bindCustomerActionButtons(listEl);
+  }
+  mountPaginationBar(pagEl, {
+    pageIndex: pag.pageIndex,
+    pageSize: CUSTOMERS_PAGE_SIZE,
+    total: rows.length,
+    onPageChange: (i) => {
+      customersListPageIndex = i;
+      renderCustomersListFromCache();
+    },
   });
 }
 
@@ -5493,8 +5571,239 @@ function setupHistoryStatusPills() {
   });
 }
 
+function renderHistoryActiveChips(criteria) {
+  const wrap = document.getElementById("history-active-chips");
+  if (!wrap) return;
+  const chips = [];
+  const push = (label, clearFn) => chips.push({ label, clearFn });
+  const c = criteria || {};
+  if (c.quickSearch) {
+    push(`Search: ${c.quickSearch}`, ["hist-search"]);
+  }
+  if (c.paymentStatus) {
+    const lbl = c.paymentStatus === "__deleted__" ? "Deleted" : c.paymentStatus.charAt(0).toUpperCase() + c.paymentStatus.slice(1);
+    push(`Status: ${lbl}`, ["hist-payment-status"]);
+  }
+  if (c.datePreset && c.datePreset !== "all") {
+    const map = { today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", month: "This month", custom: "Custom dates" };
+    push(`Date: ${map[c.datePreset] || c.datePreset}`, ["hist-date-preset", "hist-date-from", "hist-date-to"]);
+  }
+  if (c.accountPeriod) push(`FY: ${c.accountPeriod}`, ["hist-account-period"]);
+  if (c.customerId) {
+    const sel = document.getElementById("hist-customer");
+    const optText = sel?.selectedOptions?.[0]?.textContent?.trim() || "Selected";
+    push(`Customer: ${optText}`, ["hist-customer"]);
+  }
+  if (c.paymentMethod) {
+    const sel = document.getElementById("hist-payment-method");
+    push(`Method: ${sel?.selectedOptions?.[0]?.textContent?.trim() || c.paymentMethod}`, ["hist-payment-method"]);
+  }
+  if (c.amountMin) push(`Min: ₹${c.amountMin}`, ["hist-amount-min"]);
+  if (c.amountMax) push(`Max: ₹${c.amountMax}`, ["hist-amount-max"]);
+  [
+    ["invoiceNo", "Inv #", "hist-invoice-no"],
+    ["buyerGstin", "Buyer GSTIN", "hist-buyer-gstin"],
+    ["buyerPan", "Buyer PAN", "hist-buyer-pan"],
+    ["sellerGstin", "Seller GSTIN", "hist-seller-gstin"],
+    ["sellerPan", "Seller PAN", "hist-seller-pan"],
+    ["place", "Place", "hist-place"],
+    ["location", "Location", "hist-location"],
+    ["transport", "Transport", "hist-transport"],
+    ["reference", "Ref", "hist-reference"],
+    ["hsn", "HSN/Item", "hist-hsn"],
+    ["deliveryNote", "Delivery note", "hist-delivery-note"],
+  ].forEach(([key, label, id]) => {
+    if (c[key]) push(`${label}: ${c[key]}`, [id]);
+  });
+
+  if (!chips.length) {
+    wrap.classList.add("hidden");
+    wrap.innerHTML = "";
+    return;
+  }
+  wrap.classList.remove("hidden");
+  wrap.innerHTML =
+    chips
+      .map(
+        (ch, idx) =>
+          `<button type="button" class="history-filter-chip" data-chip-idx="${idx}" title="Remove filter">${escapeHtml(ch.label)} <span aria-hidden="true">×</span></button>`
+      )
+      .join("") +
+    `<button type="button" class="history-filter-chip history-filter-chip--clear" data-chip-clear-all="1">Clear all</button>`;
+
+  wrap.querySelectorAll("[data-chip-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const ch = chips[Number(btn.getAttribute("data-chip-idx"))];
+      if (!ch) return;
+      ch.clearFn.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.value = id === "hist-date-preset" ? "all" : "";
+        if (id === "hist-payment-status") el.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      toggleHistoryCustomDateVisibility();
+      applyHistoryFiltersNow();
+    });
+  });
+  wrap.querySelector("[data-chip-clear-all]")?.addEventListener("click", () => {
+    clearHistoryFiltersForm();
+    document.getElementById("hist-payment-status")?.dispatchEvent(new Event("change", { bubbles: true }));
+    applyHistoryFiltersNow();
+  });
+}
+
+function setupV23Enhancements() {
+  // 1) Customers Cards <-> Table toggle
+  const viewToggle = document.getElementById("customers-view-toggle");
+  if (viewToggle && !viewToggle.dataset.bound) {
+    viewToggle.dataset.bound = "1";
+    setCustomersViewMode(getCustomersViewMode());
+    viewToggle.addEventListener("click", (e) => {
+      const btn = e.target.closest?.("[data-cust-view]");
+      if (!btn) return;
+      setCustomersViewMode(btn.getAttribute("data-cust-view"));
+      renderCustomersListFromCache();
+    });
+  }
+
+  // 2) Payment modal Pay Full Balance quick-fill + live remaining preview
+  const payFullBtn = document.getElementById("btn-pay-full-balance");
+  const payAmtInp = document.getElementById("pay-amount");
+  const payPrevEl = document.getElementById("pay-remaining-preview");
+  const syncPayPreview = () => {
+    if (!payPrevEl) return;
+    const due = round2(Number(window.__ebPayModalOutstanding) || 0);
+    const entered = round2(Number(payAmtInp?.value) || 0);
+    if (due <= 0 && entered <= 0) {
+      payPrevEl.textContent = "";
+      return;
+    }
+    if (!entered) {
+      payPrevEl.textContent = due > 0 ? `Tap "Pay full" to auto-fill ₹ ${due.toFixed(2)}.` : "";
+      payPrevEl.classList.remove("is-settled");
+      return;
+    }
+    const rem = round2(due - entered);
+    if (rem === 0) {
+      payPrevEl.textContent = "Remaining after payment: ₹ 0.00 · Settled in full ✓";
+      payPrevEl.classList.add("is-settled");
+    } else if (rem > 0) {
+      payPrevEl.textContent = `Remaining after payment: ₹ ${rem.toFixed(2)}`;
+      payPrevEl.classList.remove("is-settled");
+    } else {
+      payPrevEl.textContent = `Advance credit after payment: ₹ ${Math.abs(rem).toFixed(2)}`;
+      payPrevEl.classList.add("is-settled");
+    }
+  };
+  window.__ebSyncPayPreview = syncPayPreview;
+  if (payFullBtn && !payFullBtn.dataset.bound) {
+    payFullBtn.dataset.bound = "1";
+    payFullBtn.addEventListener("click", () => {
+      const due = round2(Number(window.__ebPayModalOutstanding) || 0);
+      if (due <= 0) {
+        showToast("No pending balance to fill.", { type: "info" });
+        return;
+      }
+      if (payAmtInp) {
+        payAmtInp.value = due.toFixed(2);
+        payAmtInp.dispatchEvent(new Event("input", { bubbles: true }));
+        payAmtInp.focus();
+      }
+      syncPayPreview();
+    });
+    payAmtInp?.addEventListener("input", syncPayPreview);
+  }
+
+  // 3) Create Invoice desktop Live Split Preview toggle
+  const liveBtn = document.getElementById("btn-toggle-live-preview");
+  const workspace = document.getElementById("create-workspace");
+  const pane = document.getElementById("inv-live-preview-pane");
+  const body = document.getElementById("inv-live-preview-body");
+  const dateLbl = document.getElementById("inv-live-date-label");
+  const renderLivePreview = () => {
+    if (!pane || !body || pane.classList.contains("hidden")) return;
+    const bName = (document.getElementById("inv-buyer-name")?.value || "").trim() || "Buyer name";
+    const bGstin = (document.getElementById("inv-buyer-gstin")?.value || "").trim();
+    const bState = (document.getElementById("inv-buyer-state")?.value || "").trim();
+    const invDate = document.getElementById("inv-invoice-date")?.value || "";
+    const isInter = document.getElementById("inv-supply-inter")?.checked;
+    const payStatus = document.getElementById("inv-payment-status")?.value || "unpaid";
+    if (dateLbl) dateLbl.textContent = invDate ? invDate.split("-").reverse().join("/") : "—";
+
+    const rows = [];
+    document.querySelectorAll("#items-tbody tr").forEach((tr) => {
+      const nm = (tr.querySelector(".inv-item-name")?.value || "").trim();
+      const qty = parseFloat(tr.querySelector(".inv-qty")?.value) || 0;
+      const per = (tr.querySelector(".inv-per")?.value || "").trim() || "Pcs";
+      const rate = parseFloat(tr.querySelector(".inv-rate")?.value) || 0;
+      const amt = round2(qty * rate);
+      if (nm || amt > 0) rows.push({ nm: nm || "Unnamed item", qty, per, rate, amt });
+    });
+
+    const sub = document.getElementById("tot-sub")?.textContent || "0.00";
+    const cgst = document.getElementById("tot-cgst")?.textContent || "0.00";
+    const sgst = document.getElementById("tot-sgst")?.textContent || "0.00";
+    const igst = document.getElementById("tot-igst")?.textContent || "0.00";
+    const total = document.getElementById("tot-total")?.textContent || "0.00";
+    const discPct = parseFloat(document.getElementById("inv-discount-pct")?.value || "0") || 0;
+    const discAmt = document.getElementById("tot-discount-amt")?.textContent || "−0.00";
+
+    body.innerHTML = `
+      <div class="live-prev-party">
+        <strong>${escapeHtml(bName)}</strong>
+        ${bGstin ? `<div class="muted small">GSTIN: ${escapeHtml(bGstin)}</div>` : ""}
+        ${bState ? `<div class="muted small">${escapeHtml(bState)}</div>` : ""}
+        <div class="live-prev-pills">
+          <span class="live-prev-pill">${isInter ? "Inter-state · IGST" : "Intra-state · CGST+SGST"}</span>
+          <span class="live-prev-pill live-prev-pill--${escapeHtml(payStatus)}">${escapeHtml(payStatus.toUpperCase())}</span>
+        </div>
+      </div>
+      <div class="live-prev-items">
+        ${
+          rows.length
+            ? rows
+                .map(
+                  (r) => `<div class="live-prev-item-row">
+                    <div><strong>${escapeHtml(r.nm)}</strong><div class="muted small">${r.qty} ${escapeHtml(r.per)} × ₹${r.rate.toFixed(2)}</div></div>
+                    <span class="tabular-nums">₹${r.amt.toFixed(2)}</span>
+                  </div>`
+                )
+                .join("")
+            : '<p class="muted small">Add items in Step 2 to see line breakdown.</p>'
+        }
+      </div>
+      <div class="live-prev-totals">
+        ${discPct > 0 ? `<div class="totals-row"><span>Discount (${discPct}%)</span><span class="tabular-nums">${escapeHtml(discAmt)}</span></div>` : ""}
+        <div class="totals-row"><span>Taxable</span><span class="tabular-nums">₹${escapeHtml(sub)}</span></div>
+        ${
+          isInter
+            ? `<div class="totals-row"><span>IGST</span><span class="tabular-nums">₹${escapeHtml(igst)}</span></div>`
+            : `<div class="totals-row"><span>CGST</span><span class="tabular-nums">₹${escapeHtml(cgst)}</span></div>
+               <div class="totals-row"><span>SGST</span><span class="tabular-nums">₹${escapeHtml(sgst)}</span></div>`
+        }
+        <div class="totals-row strong"><span>Grand total</span><span class="tabular-nums">₹${escapeHtml(total)}</span></div>
+      </div>`;
+  };
+
+  if (liveBtn && workspace && pane && !liveBtn.dataset.bound) {
+    liveBtn.dataset.bound = "1";
+    liveBtn.addEventListener("click", () => {
+      const show = pane.classList.toggle("hidden");
+      const active = !show;
+      workspace.classList.toggle("is-live-preview", active);
+      liveBtn.setAttribute("aria-pressed", active ? "true" : "false");
+      liveBtn.classList.toggle("is-active", active);
+      if (active) renderLivePreview();
+    });
+    window.addEventListener("eb-invoice-form-updated", renderLivePreview);
+    document.getElementById("form-invoice")?.addEventListener("input", renderLivePreview);
+    document.getElementById("form-invoice")?.addEventListener("change", renderLivePreview);
+  }
+}
+
 setupHistoryBulkDownload();
 setupHistoryStatusPills();
+setupV23Enhancements();
 setupQuickOrdersPage();
 globalSearchApi = setupGlobalSearch({
   getDb: () => db,
