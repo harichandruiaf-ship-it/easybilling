@@ -11,7 +11,28 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
-## [1.6.0] — 2026-12-27 *(Phase 6: Custom Logo/Stamp Branding, Invoice Discount % & GST State Autocomplete)*
+## [1.7.0] — 2026-12-27 *(Phase 7: Rule 46(b) Invoice Prefix, Discount Edit Restore, Buyer State Autofill & Backup Restore)*
+
+**Added**
+- **Custom Invoice Numbering Prefix / Series** (`formatRule46InvoiceNumber` in `js/invoice-math.js`, `#set-invoice-prefix` in `index.html`, `js/auth.js`, `js/invoices.js`, `js/app.js`): Optional 1–6 char prefix (`A-Z`, `0-9`, `-`) with live GST Rule 46(b) `≤16 char` preview (automatically compacts `2026-2027` → `26-27` when needed).
+- **Validated JSON Backup Restore** (`js/backup-restore.js`, `#report-restore-backup-btn` in Reports): Parses and validates Easy Billing backup `.json` files, shows a confirmation dialog with exact record counts, and safely merges records scoped strictly to the signed-in `uid`.
+- **Buyer State Autocomplete & GSTIN Auto-fill** (`list="gst-states-datalist"` on `#inv-buyer-state` + blur/change handlers in `js/invoice-form.js`): Auto-fills buyer State Name and 2-digit GST state code from GSTIN or state selection.
+- Expanded `tests/invoice-math.test.mjs` with `formatRule46InvoiceNumber` charset and 16-char cap tests (23/23 passing).
+
+**Fixed**
+- Editing an invoice now restores its saved `discountPercent` into `#inv-discount-pct` (and resets to `0` on `resetForm()`).
+
+**Changed**
+- Pre-cached `./js/backup-restore.js` in `sw.js` and bumped `CACHE_NAME` to `easy-billing-v43`.
+- Synced app version to `1.7.0` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Added: `js/backup-restore.js`
+- Modified: `CHANGELOG.md`, `index.html`, `js/app.js`, `js/app-version.js`, `js/auth.js`, `js/invoice-form.js`, `js/invoice-math.js`, `js/invoices.js`, `js/reports.js`, `package.json`, `sw.js`, `tests/invoice-math.test.mjs`
+
+---
+
+## [1.6.0] — 2026-12-27 *(Commit `184d569` — Phase 6: Custom Logo/Stamp Branding, Invoice Discount % & GST State Autocomplete)*
 
 **Added**
 - **Custom Business Branding Uploads** (`js/branding-media.js`, `#view-settings`, `js/auth.js`, `js/invoice-pdf.js`): Upload PNG/JPG/WebP **Logo** and **Stamp / Signature** images, auto-compressed client-side via `<canvas>` to compact data URLs stored in `users/{uid}`, with live preview and remove buttons. Rendered across **A4** and **Thermal 58/80mm** invoice templates without overwriting custom stamps with the fallback SVG.

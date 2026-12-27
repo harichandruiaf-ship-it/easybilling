@@ -4,6 +4,7 @@ import {
   round2,
   roundOffRupee,
   applyInvoiceDiscount,
+  formatRule46InvoiceNumber,
   computeTotals,
   computeTotalsInterState,
 } from "../js/invoice-math.js";
@@ -99,4 +100,14 @@ test("applyInvoiceDiscount clamps percent and computes taxable value accurately"
     discountAmount: 0,
     taxableValue: 500,
   });
+});
+
+test("formatRule46InvoiceNumber enforces GST Rule 46(b) 16-char cap and allowed charset", () => {
+  assert.equal(formatRule46InvoiceNumber({ prefix: "", seq: 1, periodLabel: "2026-2027" }), "1/2026-2027");
+  assert.equal(formatRule46InvoiceNumber({ prefix: "inv!", seq: 42, periodLabel: "2026-2027" }), "INV/42/2026-2027");
+  const long = formatRule46InvoiceNumber({ prefix: "SRITEX", seq: 123, periodLabel: "2026-2027" });
+  assert.ok(long.length <= 16);
+  assert.equal(long, "SRITEX/123/26-27");
+  const huge = formatRule46InvoiceNumber({ prefix: "SRITEX", seq: 999999, periodLabel: "2026-2027" });
+  assert.ok(huge.length <= 16);
 });

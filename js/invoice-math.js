@@ -24,6 +24,29 @@ export function round2(n) {
 }
 
 /**
+ * Formats a GST Rule 46(b)-compliant invoice number (max 16 chars, only A-Z, 0-9, `/`, `-`).
+ * Falls back to shortened FY (`26-27`) or trimmed prefix if needed to stay within 16 characters.
+ */
+export function formatRule46InvoiceNumber({ prefix = "", seq = 1, periodLabel = "" } = {}) {
+  const n = Number(seq);
+  const serial = Number.isFinite(n) && n >= 1 ? String(Math.floor(n)) : "1";
+  const cleanPrefix = String(prefix || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, "")
+    .slice(0, 6);
+  const fullPeriod = String(periodLabel || "").trim();
+  const shortPeriod = fullPeriod.replace(/^20(\d{2})-20(\d{2})$/, "$1-$2");
+
+  const base = cleanPrefix ? `${cleanPrefix}/${serial}/${fullPeriod}` : `${serial}/${fullPeriod}`;
+  if (base.length <= 16) return base;
+
+  const compact = cleanPrefix ? `${cleanPrefix}/${serial}/${shortPeriod}` : `${serial}/${shortPeriod}`;
+  if (compact.length <= 16) return compact;
+
+  return `${serial}/${shortPeriod}`.slice(0, 16);
+}
+
+/**
  * Computes invoice-level discount safely (clamped 0–100%).
  */
 export function applyInvoiceDiscount(grossSubtotal, discountPercent = 0) {

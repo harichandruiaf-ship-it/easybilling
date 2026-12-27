@@ -33,6 +33,7 @@ import {
   enumerateIndiaFYLabels,
   isInvoiceFullyPaidByAmounts,
 } from "./invoices.js";
+import { formatRule46InvoiceNumber } from "./invoice-math.js";
 import {
   recordCustomerPayment,
   listMoneyTransactionsForCustomer,
@@ -1584,6 +1585,18 @@ function populateGstStatesDatalist() {
   dl.innerHTML = GST_STATES.map((s) => `<option value="${escapeHtml(s.name)}">Code ${s.code}</option>`).join("");
 }
 
+function updateInvoicePrefixPreview() {
+  const el = document.getElementById("set-invoice-prefix-preview");
+  const inp = document.getElementById("set-invoice-prefix");
+  if (!el) return;
+  const sample = formatRule46InvoiceNumber({
+    prefix: inp?.value || "",
+    seq: 1,
+    periodLabel: "2026-2027",
+  });
+  el.textContent = `Preview: ${sample} (${sample.length}/16 chars — GST Rule 46(b))`;
+}
+
 const SETTINGS_FIELDS = [
   "set-name",
   "set-address",
@@ -1603,6 +1616,7 @@ const SETTINGS_FIELDS = [
   "set-bank-account",
   "set-bank-ifsc",
   "set-upi-id",
+  "set-invoice-prefix",
   "set-jurisdiction",
   "set-terms",
 ];
@@ -1711,6 +1725,8 @@ async function fillSettingsForm() {
   setVal("set-bank-account", s.bankAccount);
   setVal("set-bank-ifsc", s.bankIfsc);
   setVal("set-upi-id", s.sellerUpiId);
+  setVal("set-invoice-prefix", s.invoicePrefix || "");
+  updateInvoicePrefixPreview();
   pendingLogoDataUrl = s.sellerLogoDataUrl || "";
   pendingStampDataUrl = s.sellerStampDataUrl || "";
   syncBrandingPreview("set-logo-preview", "btn-set-logo-clear", pendingLogoDataUrl);
@@ -1787,6 +1803,9 @@ function setupSettingsForm() {
   document.getElementById("btn-settings-cancel-top")?.addEventListener("click", () => {
     void cancelSettingsEdit();
   });
+  const prefixInp = document.getElementById("set-invoice-prefix");
+  prefixInp?.addEventListener("input", updateInvoicePrefixPreview);
+
   const gstinInput = document.getElementById("set-gstin");
   gstinInput?.addEventListener("blur", () => {
     const st = stateFromGstin(gstinInput.value);
@@ -1922,6 +1941,10 @@ function setupSettingsForm() {
         bankAccount: document.getElementById("set-bank-account").value.trim(),
         bankIfsc: document.getElementById("set-bank-ifsc").value.trim(),
         sellerUpiId,
+        invoicePrefix: String(document.getElementById("set-invoice-prefix")?.value || "")
+          .toUpperCase()
+          .replace(/[^A-Z0-9-]/g, "")
+          .slice(0, 6),
         sellerLogoDataUrl: typeof pendingLogoDataUrl === "string" ? pendingLogoDataUrl : undefined,
         sellerStampDataUrl: typeof pendingStampDataUrl === "string" ? pendingStampDataUrl : undefined,
         invoiceTerms: document.getElementById("set-terms").value.trim(),
@@ -2004,6 +2027,7 @@ function mergeSellerIntoInvoicePayload(payload, seller) {
     bankAccount: seller.bankAccount || "",
     bankIfsc: seller.bankIfsc || "",
     sellerUpiId: seller.sellerUpiId || "",
+    invoicePrefix: seller.invoicePrefix || "",
     sellerLogoDataUrl: seller.sellerLogoDataUrl || "",
     sellerStampDataUrl: seller.sellerStampDataUrl || "",
     invoiceTerms: seller.invoiceTerms || "",

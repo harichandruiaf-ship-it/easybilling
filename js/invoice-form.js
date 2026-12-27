@@ -1,5 +1,6 @@
 import { computeTotals, computeTotalsInterState, round2, roundOffRupee } from "./invoices.js";
 import { applyInvoiceDiscount } from "./invoice-math.js";
+import { GST_STATES, stateFromGstin } from "./gst-helpers.js";
 import { withLoading } from "./loading.js";
 import { showValidationToast } from "./toast.js";
 import { confirmAction } from "./confirm-dialog.js";
@@ -403,6 +404,25 @@ export function initInvoiceForm(opts) {
 
   document.getElementById("inv-discount-pct")?.addEventListener("input", recalcTotals);
 
+  const buyerGstinInp = document.getElementById("inv-buyer-gstin");
+  buyerGstinInp?.addEventListener("blur", () => {
+    const st = stateFromGstin(buyerGstinInp.value);
+    if (!st) return;
+    const sn = document.getElementById("inv-buyer-state");
+    const sc = document.getElementById("inv-buyer-state-code");
+    if (sn && !sn.value.trim()) sn.value = st.name;
+    if (sc && !sc.value.trim()) sc.value = st.code;
+  });
+
+  const buyerStateInp = document.getElementById("inv-buyer-state");
+  buyerStateInp?.addEventListener("change", () => {
+    const match = GST_STATES.find(
+      (s) => s.name.toLowerCase() === buyerStateInp.value.trim().toLowerCase()
+    );
+    const sc = document.getElementById("inv-buyer-state-code");
+    if (match && sc) sc.value = match.code;
+  });
+
   tbody.addEventListener("input", (e) => {
     if (e.target.matches(".inv-qty, .inv-rate")) recalcTotals();
   });
@@ -504,6 +524,8 @@ export function initInvoiceForm(opts) {
     syncPaymentPartialUI();
     setOutstandingLabel(null);
     document.getElementById("inv-eway").value = "";
+    const discInp = document.getElementById("inv-discount-pct");
+    if (discInp) discInp.value = "0";
     const invDateEl = document.getElementById("inv-invoice-date");
     if (invDateEl) invDateEl.value = todayIsoDateLocal();
     const intra = document.getElementById("inv-supply-intra");
@@ -787,6 +809,8 @@ export function initInvoiceForm(opts) {
     document.getElementById("inv-vehicle-no").value = inv.motorVehicleNo || "";
     document.getElementById("inv-terms-delivery").value = inv.termsOfDelivery || "";
     document.getElementById("inv-eway").value = inv.ewayBillNo || "";
+    const discInp = document.getElementById("inv-discount-pct");
+    if (discInp) discInp.value = String(inv.discountPercent ?? 0);
     const invDateEl = document.getElementById("inv-invoice-date");
     if (invDateEl) invDateEl.value = invoiceDateIsoFromInv(inv);
 

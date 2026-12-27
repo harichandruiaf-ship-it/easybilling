@@ -11,7 +11,7 @@ import {
   Timestamp,
 } from "firebase/firestore";
 
-import { round2, roundOffRupee } from "./invoice-math.js";
+import { round2, roundOffRupee, formatRule46InvoiceNumber } from "./invoice-math.js";
 
 export { round2, roundOffRupee, computeTotals, computeTotalsInterState } from "./invoice-math.js";
 
@@ -123,11 +123,9 @@ function invoiceCounterRef(db, uid, periodLabel) {
   return doc(db, "users", uid, "meta", `invSeq_${key}`);
 }
 
-function formatInvoiceNumber(seq, accountPeriodLabel) {
+function formatInvoiceNumber(seq, accountPeriodLabel, prefix = "") {
   const p = accountPeriodLabel || defaultAccountPeriodLabelFromDate();
-  const n = Number(seq);
-  const serial = Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
-  return `${serial}/${p}`;
+  return formatRule46InvoiceNumber({ prefix, seq, periodLabel: p });
 }
 
 /**
@@ -278,7 +276,7 @@ export async function saveInvoice(db, uid, payload) {
       const v = counterSnap.data().nextNumber;
       next = typeof v === "number" && v >= 1 ? v : 1;
     }
-    const invoiceNumber = formatInvoiceNumber(next, accountPeriod);
+    const invoiceNumber = formatInvoiceNumber(next, accountPeriod, payload.invoicePrefix || "");
 
     let prev = 0;
     if (custRef && custSnap) {

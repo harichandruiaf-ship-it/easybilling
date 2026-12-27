@@ -25,6 +25,8 @@ import { listDeletedInvoicesForUser } from "./invoices.js";
 import { listMoneyTransactionsForCustomer } from "./payments.js";
 import { listOpenQuickOrders } from "./quick-orders.js";
 import { listItems } from "./items.js";
+import { parseAndValidateBackupJson, restoreBackupToFirestore } from "./backup-restore.js";
+import { confirmAction } from "./confirm-dialog.js";
 import {
   getPeriodBounds,
   filterInvoicesForReport,
@@ -280,6 +282,46 @@ function wireFiltersOnce() {
 
   document.getElementById("report-download-backup-json")?.addEventListener("click", () => {
     void downloadFullBackupJson();
+  });
+
+  const restoreBtn = document.getElementById("report-restore-backup-btn");
+  const restoreInput = document.getElementById("report-restore-backup-file");
+  restoreBtn?.addEventListener("click", () => {
+    if (!lastMountDb || !lastMountUid) {
+      showToast("Wait for reports to load before restoring a backup.", { type: "error" });
+      return;
+    }
+    if (restoreInput) {
+      restoreInput.value = "";
+      restoreInput.click();
+    }
+  });
+  restoreInput?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !lastMountDb || !lastMountUid) return;
+    try {
+      const text = await file.text();
+      const backup = parseAndValidateBackupJson(text);
+      const summary = `${backup.customers.length} customers, ${backup.invoices.length} invoices, ${backup.items.length} items, ${backup.quickOrders.length} quick orders${backup.settings ? ", and business settings" : ""}`;
+      const ok = await confirmAction(
+        `Restore ${summary} into your current account? Existing records with the same ID will be merged.`,
+        {
+          title: "Restore JSON backup?",
+          confirmLabel: "Restore backup",
+          cancelLabel: "Cancel",
+        }
+      );
+      if (!ok) return;
+      const counts = await restoreBackupToFirestore(lastMountDb, lastMountUid, backup);
+      showToast(
+        `Restored ${counts.invoices} invoices, ${counts.customers} customers, ${counts.items} items.`,
+        { type: "success" }
+      );
+      await mountReports(lastMountDb, lastMountUid);
+    } catch (ex) {
+      console.error("[restore backup]", ex);
+      showToast(ex?.message || "Could not restore backup.", { type: "error" });
+    }
   });
 
   filtersWired = true;

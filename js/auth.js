@@ -200,6 +200,7 @@ const defaultSeller = {
   sellerUpiId: "",
   sellerLogoDataUrl: "",
   sellerStampDataUrl: "",
+  invoicePrefix: "",
   cgstPercent: 2.5,
   sgstPercent: 2.5,
   invoiceTerms: "",
@@ -249,6 +250,7 @@ export async function loadUserSettings(uid) {
     sellerUpiId: d.sellerUpiId || "",
     sellerLogoDataUrl: d.sellerLogoDataUrl || "",
     sellerStampDataUrl: d.sellerStampDataUrl || "",
+    invoicePrefix: String(d.invoicePrefix || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 6),
     cgstPercent: typeof d.cgstPercent === "number" ? d.cgstPercent : 2.5,
     sgstPercent: typeof d.sgstPercent === "number" ? d.sgstPercent : 2.5,
     invoiceTerms: d.invoiceTerms || "",
@@ -288,6 +290,9 @@ export async function saveUserSettings(uid, settings) {
   }
   if (typeof settings.sellerStampDataUrl === "string") {
     payload.sellerStampDataUrl = settings.sellerStampDataUrl;
+  }
+  if (typeof settings.invoicePrefix === "string") {
+    payload.invoicePrefix = settings.invoicePrefix.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 6);
   }
   if (typeof settings.sellerSubtitle === "string") {
     payload.sellerSubtitle = settings.sellerSubtitle;
