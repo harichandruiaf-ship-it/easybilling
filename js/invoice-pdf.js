@@ -854,9 +854,78 @@ export function buildInvoiceHtml(inv, options = {}) {
 </div>`;
 }
 
+function buildThermalReceiptHtml(inv, options = {}) {
+  const title = String(options.documentTitle || "TAX INVOICE").trim().toUpperCase() || "TAX INVOICE";
+  const widthClass = options.templateStyle === "thermal58" ? "inv-thermal--58" : "inv-thermal--80";
+  const items = inv.items || [];
+  const dateStr = formatInvoiceDateDashed(inv.date);
+  const rates = pct(inv);
+  const subtotal = round2(Number(inv.subtotal) || 0);
+  const cgst = round2(Number(inv.cgst) || 0);
+  const sgst = round2(Number(inv.sgst) || 0);
+  const igst = round2(Number(inv.igst) || 0);
+  const total = round2(Number(inv.total) || 0);
+  const paid = round2(Number(inv.amountPaidOnInvoice) || 0);
+  const balanceDue = round2(Math.max(0, total - paid));
+  const roundOff = round2(total - round2(subtotal + cgst + sgst + igst));
+
+  const itemLines = items
+    .map(
+      (it) => `<div class="th-item">
+        <div class="th-item-name">${escapeHtml(it.name || "")}</div>
+        <div class="th-item-meta">
+          <span>${escapeHtml(String(it.quantity ?? 0))} ${escapeHtml(it.per || "")} × ₹${formatMoney(it.rate)}</span>
+          <strong>₹${formatMoney(it.amount)}</strong>
+        </div>
+      </div>`
+    )
+    .join("");
+
+  const taxRows =
+    rates.kind === "inter"
+      ? `<div class="th-row"><span>IGST @ ${rates.igst ?? 0}%</span><span>₹${formatMoney(igst)}</span></div>`
+      : `<div class="th-row"><span>CGST @ ${rates.cgst}%</span><span>₹${formatMoney(cgst)}</span></div>
+         <div class="th-row"><span>SGST @ ${rates.sgst}%</span><span>₹${formatMoney(sgst)}</span></div>`;
+
+  const roundRow =
+    Math.abs(roundOff) >= 0.01
+      ? `<div class="th-row"><span>Round Off</span><span>${roundOff > 0 ? "+" : ""}₹${formatMoney(roundOff)}</span></div>`
+      : "";
+
+  return `<div class="inv-thermal ${widthClass}">
+    <div class="th-center th-title">${escapeHtml(title)}</div>
+    <div class="th-center th-seller"><strong>${escapeHtml(inv.sellerName || "")}</strong></div>
+    ${nz(inv.sellerAddress) ? `<div class="th-center th-small">${escapeHtml(inv.sellerAddress)}</div>` : ""}
+    ${nz(inv.sellerPhone) ? `<div class="th-center th-small">Ph: ${escapeHtml(inv.sellerPhone)}</div>` : ""}
+    ${nz(inv.sellerGstin) ? `<div class="th-center th-small">GSTIN: ${escapeHtml(inv.sellerGstin)}</div>` : ""}
+    <div class="th-sep"></div>
+    <div class="th-row"><span>Inv: <strong>${escapeHtml(inv.invoiceNumber || "")}</strong></span><span>${escapeHtml(dateStr)}</span></div>
+    ${nz(inv.customerName) ? `<div class="th-small">Party: <strong>${escapeHtml(inv.customerName)}</strong></div>` : ""}
+    ${nz(inv.buyerGstin) ? `<div class="th-small">GSTIN: ${escapeHtml(inv.buyerGstin)}</div>` : ""}
+    <div class="th-sep"></div>
+    ${itemLines || `<div class="th-small th-center">— No items —</div>`}
+    <div class="th-sep"></div>
+    <div class="th-row"><span>Taxable</span><span>₹${formatMoney(subtotal)}</span></div>
+    ${taxRows}
+    ${roundRow}
+    <div class="th-sep"></div>
+    <div class="th-row th-total"><span>TOTAL</span><span>₹${formatMoney(total)}</span></div>
+    ${paid > 0 ? `<div class="th-row th-small"><span>Paid (${escapeHtml(paymentMethodDisplay(inv.paymentMethod) || "received")})</span><span>₹${formatMoney(paid)}</span></div>` : ""}
+    ${balanceDue > 0.005 ? `<div class="th-row th-small"><span>Balance Due</span><strong>₹${formatMoney(balanceDue)}</strong></div>` : `<div class="th-center th-small"><strong>PAID IN FULL</strong></div>`}
+    ${nz(inv.sellerUpiId) && balanceDue > 0.005 ? `<div class="th-center th-small">UPI: ${escapeHtml(inv.sellerUpiId)}</div>` : ""}
+    <div class="th-sep"></div>
+    <div class="th-center th-small">Thank you for your business!</div>
+  </div>`;
+}
+
 export function renderInvoiceDocument(inv, options = {}) {
   const root = document.createElement("div");
   const tpl = String(options.templateStyle || "classic").trim().toLowerCase();
+  if (tpl === "thermal58" || tpl === "thermal80") {
+    root.className = `invoice-doc invoice-thermal-doc ${tpl === "thermal58" ? "is-thermal-58" : "is-thermal-80"}`;
+    root.innerHTML = buildThermalReceiptHtml(inv, { ...options, templateStyle: tpl });
+    return root;
+  }
   const tplClass =
     tpl === "modern"
       ? " inv-tpl-modern"

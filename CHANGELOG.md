@@ -11,7 +11,26 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
-## [1.4.0] — 2026-12-27 *(Phase 4: GSTR-3B Summary, Tally XML, Document Types, Templates, Print CSS & Multi-User Blueprint)*
+## [1.5.0] — 2026-12-27 *(Phase 5: Thermal 58/80mm Receipts, Voice Quick-Order, Offline Persistence & CI)*
+
+**Added**
+- **Thermal 58mm & 80mm Receipt Print Templates** (`buildThermalReceiptHtml` in `js/invoice-pdf.js`, `#invoice-view-template-select`, `css/app.css`): Monospace roll-ready receipt layouts with seller/GSTIN, itemized qty × rate, CGST/SGST/IGST, Round Off, Total, paid/due status, and UPI ID.
+- **Voice Quick-Order Dictation** (`js/voice-input.js`, `#btn-qo-voice` in `#view-quick-orders`): Working Web Speech API (`en-IN`) mic button with animated listening state that appends dictated notes directly into `#qo-memo` (gracefully informs unsupported browsers).
+- **Multi-Tab Offline Persistence & Live Network Banner** (`js/auth.js`, `#network-status-banner` in `index.html`, `setupNetworkStatusBanner` in `js/app.js`): Enabled Firestore v10 `persistentLocalCache` + `persistentMultipleTabManager` (with safe fallback to `getFirestore(app)`) and live offline/back-online status banner.
+- **Service Worker Precache Verifier & GitHub Actions CI** (`scripts/verify-sw-assets.mjs`, `.github/workflows/ci.yml`): Automated CI running `npm test`, `node --check` on every JS file, SW precache coverage verification, and JSON config validation on every push/PR.
+
+**Changed**
+- Pre-cached `./js/voice-input.js` in `sw.js` and bumped `CACHE_NAME` to `easy-billing-v41`.
+- Synced app version to `1.5.0` across `js/app-version.js`, `package.json`, and `index.html`.
+- *(Note: Tamil / Hindi regional language toggle deferred cleanly until full application enhancements are complete, as requested.)*
+
+**Files**
+- Added: `.github/workflows/ci.yml`, `js/voice-input.js`, `scripts/verify-sw-assets.mjs`
+- Modified: `CHANGELOG.md`, `css/app.css`, `index.html`, `js/app.js`, `js/app-version.js`, `js/auth.js`, `js/invoice-pdf.js`, `package.json`, `sw.js`
+
+---
+
+## [1.4.0] — 2026-12-27 *(Commit `f06fa5b` — Phase 4: GSTR-3B Summary, Tally XML, Document Types, Templates, Print CSS & Multi-User Blueprint)*
 
 **Added**
 - **GSTR-3B Table 3.1(a) Summary** (`buildGstr3bSummary` in `js/gst-helpers.js`, rendered card in `js/reports.js`): Outward taxable value, IGST, CGST, SGST, and total tax liability with intra/inter invoice counts.

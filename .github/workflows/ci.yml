@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Verify JavaScript syntax
+        run: |
+          for f in js/*.js sw.js firebase-config.js scripts/verify-sw-assets.mjs scripts/dev-server.mjs; do
+            node --check "$f"
+          done
+
+      - name: Verify service worker precache coverage
+        run: node scripts/verify-sw-assets.mjs
+
+      - name: Validate JSON config files
+        run: |
+          node -e "
+            const fs = require('fs');
+            for (const f of ['package.json','firebase.json','manifest.json','firestore.indexes.json','.firebaserc']) {
+              JSON.parse(fs.readFileSync(f, 'utf8'));
+            }
+            console.log('All JSON configs valid');
+          "

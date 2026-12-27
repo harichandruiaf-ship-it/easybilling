@@ -77,6 +77,7 @@ import {
 import { mountAboutPage, mountHelpPage } from "./docs-pages.js";
 import { setupGlobalSearch, setGlobalSearchVisible } from "./global-search.js";
 import { setupItemCatalogUI, clearItemCatalogCache } from "./item-catalog-ui.js";
+import { setupVoiceDictation } from "./voice-input.js";
 import { setupInfoTips } from "./info-tip.js";
 import {
   getQuickOrderById,
@@ -5224,8 +5225,25 @@ completeGoogleRedirectIfAny().catch((ex) => {
   if (errEl) showValidationToast(mapAuthError(ex), { errEl });
 });
 
+function setupNetworkStatusBanner() {
+  const banner = document.getElementById("network-status-banner");
+  if (!banner) return;
+  const sync = (showOnlineToast = false) => {
+    const offline = navigator.onLine === false;
+    banner.classList.toggle("hidden", !offline);
+    if (!offline && showOnlineToast) {
+      showToast("Back online — syncing changes.", { type: "success" });
+    }
+  };
+  sync(false);
+  window.addEventListener("offline", () => sync(false));
+  window.addEventListener("online", () => sync(true));
+}
+
 setupAuthForm();
 setupThemeToggle();
+setupNetworkStatusBanner();
+setupVoiceDictation({ buttonId: "btn-qo-voice", targetId: "qo-memo", lang: "en-IN" });
 setupKeyboardShortcuts();
 setupAppSidebar();
 setupLoginHeroCarousel();

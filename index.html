@@ -36,6 +36,9 @@
 </head>
 <body>
   <a href="#app-main" class="skip-to-content">Skip to main content</a>
+  <div id="network-status-banner" class="network-status-banner no-print hidden" role="status" aria-live="polite">
+    Offline mode — changes will sync automatically when you reconnect.
+  </div>
   <div class="app-sidebar-backdrop" id="app-sidebar-backdrop" hidden></div>
 
   <aside class="app-sidebar" id="app-sidebar" aria-label="Application">
@@ -734,6 +737,12 @@
           Notes
           <textarea id="qo-memo" rows="2" maxlength="500" placeholder="Optional — payment terms, address, special instructions…"></textarea>
         </label>
+        <div class="qo-voice-row">
+          <button type="button" class="btn btn-secondary btn-small voice-dictate-btn" id="btn-qo-voice" aria-pressed="false" title="Dictate notes using your microphone">
+            Voice note
+          </button>
+          <span class="muted small">Tap to dictate order notes (Chrome / Edge).</span>
+        </div>
         <p class="form-error" id="qo-form-error" role="alert"></p>
         <div class="btn-row wrap">
           <button type="submit" class="btn btn-primary" id="btn-qo-save">Save quick order</button>
@@ -1873,6 +1882,8 @@
           <option value="classic">Classic GST</option>
           <option value="modern">Modern Emerald</option>
           <option value="minimal">Compact Minimal</option>
+          <option value="thermal80">Thermal Receipt (80mm)</option>
+          <option value="thermal58">Thermal Receipt (58mm)</option>
         </select>
       </p>
       <div id="invoice-print-root" class="invoice-print-outer"></div>
@@ -1900,7 +1911,7 @@
             GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.
           </p>
           <p class="app-footer-meta muted small">
-            App version <span id="footer-app-version">1.4.0</span>
+            App version <span id="footer-app-version">1.5.0</span>
           </p>
         </div>
 
