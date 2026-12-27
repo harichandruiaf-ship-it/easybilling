@@ -11,7 +11,36 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
-## [1.7.0] — 2026-12-27 *(Phase 7: Rule 46(b) Invoice Prefix, Discount Edit Restore, Buyer State Autofill & Backup Restore)*
+## [1.8.0] — 2026-12-27 *(Phase 8: Modern SaaS UI/UX Overhaul, Button Deduplication & Security/Polish Fixes)*
+
+**Changed (UI/UX Redesign — Stripe / Mercury / Linear Patterns)**
+- **De-duplicated navigation chrome:** Removed visual clutter from 8 repeated `.page-quick-links` rows across every page (sidebar, breadcrumbs, `⌘K`/`Ctrl+K` search, and mobile bottom bar already provide navigation).
+- **Reports toolbar overhaul (`index.html`, `js/reports.js`, `css/app.css`):** Replaced the 9-button wall with **1 primary CTA** (`Generate report`), **2 secondary buttons** (`Download PDF`, `Print`), and a categorized **`<details class="export-menu">` dropdown** (*Export & Backup ▾*) grouping Spreadsheets/GST (`Report CSV`, `GSTR-1 JSON`, `GSTR-1 CSV`, `Tally XML`, `Party ledger CSV`) and Data portability (`Download backup JSON`, `Restore backup JSON`).
+- **Create Invoice progressive disclosure & sticky CTA bar (`index.html`, `js/app.js`, `css/app.css`):** Collapsed secondary PO/dispatch/transport fields into `<details class="form-disclosure">`; anchored a live **Grand Total + Preview invoice** `.sticky-form-bar` across mobile, tablet, and desktop.
+- **Invoice View toolbar & format strip (`index.html`, `css/app.css`):** Consolidated actions into a balanced left/right toolbar (primary actions vs Edit / subtle danger-ghost Delete; removed redundant Back button) plus a compact `.invoice-format-bar` card for Document, Copy, Template, and Stamp toggle.
+- **Fintech polish:** Applied `font-variant-numeric: tabular-nums` on every currency/KPI/table number, refined card elevation & hairline borders, consistent `:focus-visible` rings, and responsive 2-col/full-width mobile controls.
+
+**Fixed & Hardened**
+- Added **`Content-Security-Policy`** header and updated `Permissions-Policy` (`microphone=(self)` for Voice Quick-Order) in `firebase.json`.
+- Fixed dead `formPreviewBusy` double-submit guard in `js/invoice-form.js`.
+- Wrapped `decodeURIComponent()` in `try/catch` in `scripts/dev-server.mjs` (prevents `URIError` crash on malformed URLs).
+- Added `assertCustomerCanDelete(db, uid, customerId)` in `js/customers.js` & `js/app.js` (blocks deleting customers with non-zero balance or linked invoices).
+- Fixed Global Search `page-add-customer` focus/scroll and `sessionStorage` query handoff for `#/history?q=`.
+- Added `beforeunload` unsaved-changes guard for Business Settings edit mode.
+- Removed unused legacy repo clutter (`assets/stamp.old.svg`, `icons/icon-192 old*.png`, `icons/icon-512 old*.png`).
+- Brought `docs/SCREEN_INVENTORY.md` and `docs/SOP/01-first-run-and-settings.md` up to date with `v1.8.0`.
+
+**Changed**
+- Bumped `sw.js` `CACHE_NAME` to `easy-billing-v44`.
+- Synced app version to `1.8.0` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Deleted: `assets/stamp.old.svg`, `icons/icon-192 old.png`, `icons/icon-192 old 1.png`, `icons/icon-512 old.png`, `icons/icon-512 old 1.png`
+- Modified: `CHANGELOG.md`, `css/app.css`, `docs/SCREEN_INVENTORY.md`, `docs/SOP/01-first-run-and-settings.md`, `firebase.json`, `index.html`, `js/app.js`, `js/app-version.js`, `js/customers.js`, `js/global-search.js`, `js/invoice-form.js`, `js/reports.js`, `package.json`, `scripts/dev-server.mjs`, `sw.js`
+
+---
+
+## [1.7.0] — 2026-12-27 *(Commit `282e421` — Phase 7: Rule 46(b) Invoice Prefix, Discount Edit Restore, Buyer State Autofill & Backup Restore)*
 
 **Added**
 - **Custom Invoice Numbering Prefix / Series** (`formatRule46InvoiceNumber` in `js/invoice-math.js`, `#set-invoice-prefix` in `index.html`, `js/auth.js`, `js/invoices.js`, `js/app.js`): Optional 1–6 char prefix (`A-Z`, `0-9`, `-`) with live GST Rule 46(b) `≤16 char` preview (automatically compacts `2026-2027` → `26-27` when needed).

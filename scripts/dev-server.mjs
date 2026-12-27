@@ -34,7 +34,12 @@ function contentType(filePath) {
 }
 
 function resolveSafe(urlPath) {
-  const decoded = decodeURIComponent((urlPath || "/").split("?")[0]);
+  let decoded;
+  try {
+    decoded = decodeURIComponent((urlPath || "/").split("?")[0]);
+  } catch {
+    return null;
+  }
   const relative = decoded === "/" ? "index.html" : decoded.replace(/^\/+/, "");
   const candidate = path.resolve(root, relative);
   const rel = path.relative(root, candidate);

@@ -1,56 +1,39 @@
 # Screen and route inventory
 
-This document maps **URL hash routes** (see `parseHash` / `route()` in `js/app.js`) to **DOM view containers** in `index.html` and primary user actions.
+This document maps **URL hash routes** (`parseHash` / `route()` in `js/app.js`) to **DOM view containers** in `index.html` and primary user actions as of **v1.8.0**.
 
 ## Hash routing rules
 
 - Default route when hash is empty or `#/` is **`dashboard`**.
 - Path format: `#/<route>` or `#/<route>/<id>?query=params`.
-- Query string (where used): `?customer=<customerId>`, `?edit=<invoiceId>`, `?quickOrder=<quickOrderId>`.
+- Query string (where used): `?customer=<customerId>`, `?edit=<invoiceId>`, `?quickOrder=<quickOrderId>`, `?q=<search>`.
 
 | Hash route | Example | View `id` | Loader / behaviour |
 |------------|---------|-----------|---------------------|
-| `dashboard` | `#/dashboard` | `view-dashboard` | `mountDashboard` — KPIs, charts, quick order modal hooks |
-| `settings` | `#/settings` | `view-settings` | `fillSettingsForm` — business profile, GST %, bank, terms |
-| `customers` | `#/customers` | `view-customers` | `renderCustomersPage` — directory, add/edit, payment modal |
-| `quick-orders` | `#/quick-orders` | `view-quick-orders` | `renderQuickOrdersPage` — list, create, convert |
-| `create` | `#/create` | `view-create` | Invoice form: new invoice, or `?edit=` edit, or `?customer=` preselect, or `?quickOrder=` from draft |
-| `history` | `#/history` | `view-history` | `renderHistory` — invoice register (search/filter) |
-| `reports` | `#/reports` | `view-reports` | Reports module `mountReports` — period analytics, exports |
-| `invoice` | `#/invoice/<invoiceId>` | `view-invoice` | `renderInvoicePage` — single invoice detail, print/PDF |
-| `invoice-deleted` | `#/invoice-deleted/<id>` | `view-invoice` | `renderDeletedInvoicePage` — archived/deleted invoice read-only |
-| `login` | `#/login` | `view-login` | Redirects to `#/dashboard` when already authenticated |
+| `dashboard` | `#/dashboard` | `view-dashboard` | `mountDashboard` — KPIs, FY filter, charts, quick order reminders |
+| `reports` | `#/reports` | `view-reports` | `mountReports` — analytics, GSTR-3B summary, receivables aging, Exports & Backup menu (PDF, CSV, GSTR-1 JSON/CSV, Tally XML, Party Ledger CSV, Backup/Restore JSON) |
+| `quick-orders` | `#/quick-orders` | `view-quick-orders` | `renderQuickOrdersPage` — draft order reminders, voice dictation note, convert to invoice |
+| `settings` | `#/settings` | `view-settings` | `fillSettingsForm` — read-only/edit seller profile, GSTIN/state autofill, CGST/SGST %, Rule 46(b) invoice prefix, bank & UPI ID, logo & stamp uploads, terms |
+| `create` | `#/create` | `view-create` | GST invoice form (buyer, state autofill, supply mode, items + catalog autocomplete, discount %, collapsible dispatch/PO/e-Way section, sticky total/preview bar) |
+| `customers` | `#/customers` | `view-customers` | `renderCustomersPage` — directory cards, add/edit modal, payment modal, invoice list modal |
+| `history` | `#/history` | `view-history` | `renderHistory` — invoice register cards, search/filters/sort, bulk ZIP PDF |
+| `invoice` | `#/invoice/<id>` | `view-invoice` | `renderInvoicePage` — print/PDF, WhatsApp share, Pay via UPI, document type (Tax Invoice, Proforma, Quotation, Challan, Credit/Debit Note), copy label (Original/Duplicate/Triplicate), templates (Classic/Modern/Minimal/Thermal 80mm/58mm), stamp toggle |
+| `invoice-deleted` | `#/invoice-deleted/<id>` | `view-invoice` | `renderDeletedInvoicePage` — archived/deleted invoice read-only snapshot |
+| `about` | `#/about` | `view-about` | `mountAboutPage` — product overview and version info |
+| `help` | `#/help`, `#/help/<section>` | `view-help` | `mountHelpPage` — searchable help guide |
+| `login` | `#/login` | `view-login` | Email/password sign-in, Google Sign-In, Remember me persistence, password reset |
 
-**Note:** `invoice` and `invoice-deleted` share the same view container; content differs by route.
+## Modals and overlays
 
-## View sections in `index.html` (order of appearance)
-
-| Section `id` | Purpose (summary) |
-|--------------|-------------------|
-| `view-login` | Email/password sign-in |
-| `view-dashboard` | Summary cards, charts, FY filter, links to create/history |
-| `view-reports` | Report period controls, tables/charts, export |
-| `view-quick-orders` | Quick order list and actions |
-| `view-settings` | Seller GSTIN, address, CGST/SGST %, bank, invoice prefix/suffix |
-| `view-create` | Full GST invoice form (buyer, lines, tax, preview modal) |
-| `view-customers` | Customer table, modals for add/edit, payments, invoice list per customer |
-| `view-history` | Invoice register grid, filters |
-| `view-invoice` | Single invoice page (active or deleted) |
-
-## Modals and overlays (not separate routes)
-
-Referenced from multiple screens:
-
-- **Invoice preview / generate** — on Create flow (`closeInvoicePreviewModal` on route change).
-- **Customer add/edit** — Customers and Create (e.g. quick order new buyer).
-- **Record payment** — Customers (`closeCustomerPaymentModal`).
-- **Customer invoices list** — `closeCustomerInvoicesModal`.
-- **Dashboard quick order** — `closeDashboardQuickOrderModal`.
+- **Invoice preview / generate** (`#invoice-preview-modal`)
+- **Item Catalog** (`#item-catalog-modal`) — add/edit/search/archive reusable items
+- **Customer add/edit** (`#customer-edit-modal`)
+- **Record payment** (`#customer-payment-modal`)
+- **Customer invoices list** (`#customer-invoices-modal`)
+- **Dashboard detail** (`#dashboard-detail-modal`) & **Dashboard quick order** (`#dashboard-qo-modal`)
+- **Profile** (`#profile-modal`), **Signup disabled** (`#signup-disabled-modal`), **App confirm** (`#app-confirm-modal`)
 
 ## Navigation entry points
 
-- Main nav (after login): links to Dashboard, Create, History, Customers, Quick orders, Reports, Settings (see `index.html` nav + `syncAppChrome` in `app.js`).
-
----
-
-*Source of truth for routes: `parseHash`, `route`, `showView` in `js/app.js`; view IDs in `index.html`.*
+- **Desktop / Tablet:** Persistent collapsible left sidebar + top header (global search `⌘K`/`Ctrl+K`, dark mode toggle) + breadcrumbs.
+- **Mobile (`≤640px`):** Sticky bottom navigation bar (Home, Invoices, + New, Parties, More drawer).

@@ -676,14 +676,22 @@
         <div class="btn-row wrap report-filters-actions">
           <button type="button" class="btn btn-primary" id="report-generate">Generate report</button>
           <button type="button" class="btn btn-secondary" id="report-download-pdf">Download PDF</button>
-          <button type="button" class="btn btn-secondary" id="report-download-csv">Download CSV</button>
-          <button type="button" class="btn btn-secondary" id="report-download-gstr1-json" title="GST Portal JSON structure (B2B, B2CL, B2CS, HSN)">GSTR-1 JSON</button>
-          <button type="button" class="btn btn-secondary" id="report-download-gstr1-csv" title="CA-ready GSTR-1 &amp; HSN summary CSV">GSTR-1 CSV</button>
-          <button type="button" class="btn btn-secondary" id="report-download-ledger-csv" title="Select a customer above to export Dr/Cr party ledger statement">Party ledger CSV</button>
-          <button type="button" class="btn btn-secondary" id="report-download-tally-xml" title="TallyPrime-compatible Sales Voucher XML export">Tally XML</button>
-          <button type="button" class="btn btn-secondary" id="report-print" title="Print current report">Print report</button>
-          <button type="button" class="btn btn-secondary" id="report-download-backup-json" title="Full portable JSON backup of all your business data">Backup JSON</button>
-          <button type="button" class="btn btn-secondary" id="report-restore-backup-btn" title="Restore a previously downloaded Easy Billing JSON backup">Restore backup</button>
+          <button type="button" class="btn btn-secondary" id="report-print" title="Print current report">Print</button>
+          <details class="export-menu" id="report-export-menu">
+            <summary class="btn btn-secondary export-menu-trigger">Export &amp; Backup ▾</summary>
+            <div class="export-menu-popover card">
+              <p class="export-menu-group-label">Spreadsheets &amp; GST</p>
+              <button type="button" class="export-menu-item" id="report-download-csv">Report CSV</button>
+              <button type="button" class="export-menu-item" id="report-download-gstr1-json" title="GST Portal JSON structure (B2B, B2CL, B2CS, HSN)">GSTR-1 JSON</button>
+              <button type="button" class="export-menu-item" id="report-download-gstr1-csv" title="CA-ready GSTR-1 &amp; HSN summary CSV">GSTR-1 CSV</button>
+              <button type="button" class="export-menu-item" id="report-download-tally-xml" title="TallyPrime-compatible Sales Voucher XML export">Tally XML</button>
+              <button type="button" class="export-menu-item" id="report-download-ledger-csv" title="Select a customer above to export Dr/Cr party ledger statement">Party ledger CSV</button>
+              <div class="export-menu-divider"></div>
+              <p class="export-menu-group-label">Data portability</p>
+              <button type="button" class="export-menu-item" id="report-download-backup-json" title="Full portable JSON backup of all your business data">Download backup (JSON)</button>
+              <button type="button" class="export-menu-item" id="report-restore-backup-btn" title="Restore a previously downloaded Easy Billing JSON backup">Restore backup (JSON)</button>
+            </div>
+          </details>
           <input type="file" id="report-restore-backup-file" accept="application/json,.json" hidden />
         </div>
       </div>
@@ -1121,9 +1129,14 @@
           </div>
         </div>
 
-        <h2 class="h2-small">Invoice &amp; dispatch (optional)</h2>
-        <p class="muted small">All fields print on the invoice (empty cells show as —). Dates use the calendar; stored as dd/mm/yyyy on the invoice. e-Way bill is below under Other.</p>
-        <div class="invoice-dispatch-section">
+        <details class="form-disclosure">
+          <summary class="form-disclosure-summary">
+            <span>Dispatch, PO &amp; transport details</span>
+            <span class="muted small">Optional</span>
+          </summary>
+          <div class="form-disclosure-body">
+            <p class="muted small">Empty cells print as — on the invoice. Dates use the calendar; stored as dd/mm/yyyy.</p>
+            <div class="invoice-dispatch-section">
         <div class="inline-two">
           <label>
             Delivery note
@@ -1197,6 +1210,8 @@
           <textarea id="inv-terms-delivery" rows="3" maxlength="500" placeholder="Optional" autocomplete="off"></textarea>
         </label>
         </div>
+          </div>
+        </details>
         <h2 class="h2-small">Payment</h2>
         <p class="muted small" id="inv-outstanding-hint">
           Balance before this invoice (dues or advance): <strong id="inv-customer-outstanding">—</strong>
@@ -1296,7 +1311,11 @@
         </div>
 
         <p class="form-error" id="invoice-form-error" role="alert"></p>
-        <div class="btn-row wrap">
+        <div class="sticky-form-bar">
+          <div class="sticky-form-total">
+            <span class="muted small">Grand total</span>
+            <strong id="sticky-tot-total">₹0.00</strong>
+          </div>
           <button type="submit" class="btn btn-primary" id="btn-save-invoice">Preview invoice</button>
         </div>
       </form>
@@ -1874,47 +1893,54 @@
         <a href="#/create" class="text-link">New GST invoice</a>
       </p>
       <p class="invoice-archived-banner no-print muted small hidden" id="invoice-view-archived-banner" role="status"></p>
-      <div class="invoice-actions btn-row wrap no-print">
-        <a href="#/history" class="btn btn-secondary">Back to invoice register</a>
-        <a class="btn btn-secondary" id="btn-invoice-edit" href="#/create" hidden>Edit invoice</a>
-        <button type="button" class="btn btn-danger" id="btn-invoice-delete" hidden>Delete invoice</button>
-        <button type="button" class="btn btn-primary" id="btn-download-pdf">Download PDF</button>
-        <button type="button" class="btn btn-secondary" id="btn-print">Print</button>
-        <a class="btn btn-secondary" id="btn-invoice-whatsapp" target="_blank" rel="noopener noreferrer" hidden>Share WhatsApp</a>
-        <a class="btn btn-secondary" id="btn-invoice-upi" hidden>Pay via UPI</a>
+      <div class="invoice-actions-toolbar no-print">
+        <div class="invoice-actions-primary">
+          <button type="button" class="btn btn-primary" id="btn-download-pdf">Download PDF</button>
+          <a class="btn btn-secondary" id="btn-invoice-whatsapp" target="_blank" rel="noopener noreferrer" hidden>Share WhatsApp</a>
+          <a class="btn btn-secondary" id="btn-invoice-upi" hidden>Pay via UPI</a>
+          <button type="button" class="btn btn-secondary" id="btn-print">Print</button>
+        </div>
+        <div class="invoice-actions-secondary">
+          <a class="btn btn-secondary" id="btn-invoice-edit" href="#/create" hidden>Edit</a>
+          <button type="button" class="btn btn-ghost btn-danger-ghost" id="btn-invoice-delete" hidden>Delete</button>
+        </div>
       </div>
-      <p class="invoice-stamp-toggle-wrap no-print">
-        <label class="invoice-stamp-toggle">
-          <input type="checkbox" id="invoice-view-show-stamp" />
-          <span>Show company stamp (signatory area)</span>
+      <div class="invoice-format-bar card no-print">
+        <label class="invoice-format-field">
+          <span>Document</span>
+          <select id="invoice-view-doc-title" aria-label="Document type">
+            <option value="TAX INVOICE">Tax Invoice</option>
+            <option value="PROFORMA INVOICE">Proforma Invoice</option>
+            <option value="QUOTATION / ESTIMATE">Quotation / Estimate</option>
+            <option value="DELIVERY CHALLAN">Delivery Challan</option>
+            <option value="CREDIT NOTE">Credit Note</option>
+            <option value="DEBIT NOTE">Debit Note</option>
+          </select>
         </label>
-      </p>
-      <p class="invoice-type-row no-print">
-        <label for="invoice-view-doc-title" class="invoice-type-label">Document</label>
-        <select id="invoice-view-doc-title" class="invoice-type-select" aria-label="Document type">
-          <option value="TAX INVOICE">Tax Invoice</option>
-          <option value="PROFORMA INVOICE">Proforma Invoice</option>
-          <option value="QUOTATION / ESTIMATE">Quotation / Estimate</option>
-          <option value="DELIVERY CHALLAN">Delivery Challan</option>
-          <option value="CREDIT NOTE">Credit Note</option>
-          <option value="DEBIT NOTE">Debit Note</option>
-        </select>
-        <label for="invoice-view-type-select" class="invoice-type-label">Copy</label>
-        <select id="invoice-view-type-select" class="invoice-type-select" aria-label="Invoice copy type">
-          <option value="">Standard (no label)</option>
-          <option value="original">Original for Recipient</option>
-          <option value="duplicate">Duplicate for Transporter</option>
-          <option value="triplicate">Triplicate for Supplier</option>
-        </select>
-        <label for="invoice-view-template-select" class="invoice-type-label">Template</label>
-        <select id="invoice-view-template-select" class="invoice-type-select" aria-label="Invoice visual template">
-          <option value="classic">Classic GST</option>
-          <option value="modern">Modern Emerald</option>
-          <option value="minimal">Compact Minimal</option>
-          <option value="thermal80">Thermal Receipt (80mm)</option>
-          <option value="thermal58">Thermal Receipt (58mm)</option>
-        </select>
-      </p>
+        <label class="invoice-format-field">
+          <span>Copy</span>
+          <select id="invoice-view-type-select" aria-label="Invoice copy type">
+            <option value="">Standard</option>
+            <option value="original">Original for Recipient</option>
+            <option value="duplicate">Duplicate for Transporter</option>
+            <option value="triplicate">Triplicate for Supplier</option>
+          </select>
+        </label>
+        <label class="invoice-format-field">
+          <span>Template</span>
+          <select id="invoice-view-template-select" aria-label="Invoice visual template">
+            <option value="classic">Classic GST</option>
+            <option value="modern">Modern Emerald</option>
+            <option value="minimal">Compact Minimal</option>
+            <option value="thermal80">Thermal 80mm</option>
+            <option value="thermal58">Thermal 58mm</option>
+          </select>
+        </label>
+        <label class="invoice-stamp-toggle invoice-format-check">
+          <input type="checkbox" id="invoice-view-show-stamp" />
+          <span>Stamp</span>
+        </label>
+      </div>
       <div id="invoice-print-root" class="invoice-print-outer"></div>
     </section>
 
@@ -1940,7 +1966,7 @@
             GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.
           </p>
           <p class="app-footer-meta muted small">
-            App version <span id="footer-app-version">1.7.0</span>
+            App version <span id="footer-app-version">1.8.0</span>
           </p>
         </div>
 

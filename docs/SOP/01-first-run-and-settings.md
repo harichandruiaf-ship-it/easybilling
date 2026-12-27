@@ -2,29 +2,30 @@
 
 ## Goal
 
-Configure your **business profile** and **defaults** so new invoices and PDFs are correct.
+Configure your **business profile**, **GST defaults**, **UPI/bank details**, and **branding** so new invoices and PDFs are accurate.
 
 ## Prerequisites
 
-- You can sign in to Easy Billing.
-- You know your **GSTIN**, **default intra-state tax rates**, and **bank details** for invoices.
+- You can sign in to Easy Billing (Email/Password or Google Sign-In).
+- You know your **GSTIN**, **default intra-state CGST/SGST rates**, **bank details / UPI ID**, and optional **logo / stamp** image.
 
 ## Steps
 
-1. Go to **Settings** (`#/settings` from the main menu).
-2. Enter **seller legal name**, **address**, **GSTIN**, and contact details as they should appear on invoices.
-3. Set **CGST and SGST** default percentages (intra-state defaults).
-4. Enter **bank name, account, IFSC**, and any **payment terms** text you want on PDFs.
-5. Configure **invoice numbering** (prefix/suffix) per your practice.
-6. **Save** if the screen provides a save action.
-7. Open **Dashboard** and confirm no error toasts appear.
+1. Go to **Business settings** (`#/settings` from the sidebar menu) and click **Edit**.
+2. Enter **seller legal name**, **address**, **phone**, and **GSTIN** (state name and 2-digit code auto-fill when you leave GSTIN).
+3. Set **CGST and SGST** default percentages (intra-state defaults; IGST is derived automatically for inter-state supplies).
+4. Enter **bank name, account, IFSC**, optional **UPI ID** (for invoice payment links & WhatsApp reminders), and **payment terms** / **jurisdiction line**.
+5. Optionally set an **invoice number prefix** (up to 6 chars, e.g. `INV` — live preview enforces the 16-char GST Rule 46(b) limit).
+6. Optionally upload a **business logo** and **stamp / signature** (PNG/JPG/WebP, auto-compressed locally).
+7. Click **Save settings** and confirm.
+8. Open **Dashboard** and verify no error toasts appear.
 
 ## Success criteria
 
-- Settings persist after refresh.
-- Creating a **test invoice** (see SOP 02) shows your business details and tax split as expected.
+- Settings persist after refresh (and show in your invoice branding header).
+- Creating a **test invoice** (see SOP 02) shows your business details, logo, prefix, and tax split accurately.
 
 ## Common issues
 
-- **Wrong tax type on a line:** Check buyer vs seller state (intra vs inter-state) on the invoice form.
-- **Firebase / permission errors:** Administrators should verify project setup per [FIREBASE_SETUP.md](../../FIREBASE_SETUP.md).
+- **Wrong tax split:** Check buyer vs seller state (intra vs inter-state) on the invoice form.
+- **Firebase / permission errors:** Verify [firestore.rules](../../firestore.rules) are published to your Firebase project per [FIREBASE_SETUP.md](../../FIREBASE_SETUP.md).

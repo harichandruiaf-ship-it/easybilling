@@ -8624,3 +8624,318 @@ html.report-pdf-capture body {
   border-radius: 6px;
   font: inherit;
 }
+
+/* ============================================================
+ * Phase 8 (v1.8.0): Modern Billing SaaS UI/UX Overhaul
+ * Stripe/Mercury/Linear calm hierarchy, tabular numbers,
+ * collapsible disclosures, grouped Export menu & sticky bars.
+ * ============================================================ */
+
+/* Remove duplicated inline quick-link bars — sidebar, breadcrumbs, ⌘K & mobile bar handle navigation */
+.page-quick-links {
+  display: none !important;
+}
+
+/* Fintech-grade tabular numerals on all financial values */
+.dashboard-kpi-value,
+.report-kpi-value,
+.aging-bucket-amount,
+.totals-row,
+.cell-amt,
+.num,
+#sticky-tot-total,
+.inv-line-amt {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Refined calm surface elevation & crisp borders */
+.card {
+  border-color: rgba(21, 32, 28, 0.09);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 20, 0.04), 0 4px 12px rgba(15, 23, 20, 0.025);
+}
+
+[data-theme="dark"] .card {
+  border-color: rgba(230, 239, 235, 0.1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.page-title {
+  margin-bottom: 1rem;
+  letter-spacing: -0.02em;
+}
+
+.h2-small {
+  letter-spacing: -0.01em;
+}
+
+/* Consistent focus rings for keyboard users */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Subtle danger ghost button (e.g., Delete on invoice toolbar) */
+.btn-danger-ghost {
+  color: var(--error);
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: rgba(180, 35, 24, 0.08);
+  border-color: rgba(180, 35, 24, 0.25);
+}
+
+/* Grouped Export & Backup Dropdown Menu (Reports) */
+.export-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.export-menu-trigger {
+  list-style: none;
+  user-select: none;
+}
+
+.export-menu-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.export-menu-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 850;
+  min-width: 230px;
+  padding: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 12px 28px rgba(15, 23, 20, 0.14);
+}
+
+.export-menu-group-label {
+  margin: 0.35rem 0.55rem 0.2rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.export-menu-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.export-menu-item:hover {
+  background: var(--bg);
+}
+
+.export-menu-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0.35rem 0.4rem;
+}
+
+@media (max-width: 640px) {
+  .export-menu {
+    width: 100%;
+  }
+
+  .export-menu-trigger {
+    width: 100%;
+    text-align: center;
+  }
+
+  .export-menu-popover {
+    position: static;
+    margin-top: 0.4rem;
+    width: 100%;
+    box-shadow: none;
+  }
+}
+
+/* Progressive disclosure accordion (Create Invoice optional dispatch fields) */
+.form-disclosure {
+  margin: 1rem 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.form-disclosure-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.form-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.form-disclosure-summary::after {
+  content: "▾";
+  color: var(--muted);
+  font-size: 0.9rem;
+  transition: transform 0.15s ease;
+  margin-left: auto;
+}
+
+.form-disclosure[open] .form-disclosure-summary::after {
+  transform: rotate(180deg);
+}
+
+.form-disclosure[open] .form-disclosure-summary {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.form-disclosure-body {
+  padding: 0.85rem 1rem 0.35rem;
+  background: var(--surface);
+}
+
+/* Sticky bottom total + CTA bar on Create Invoice */
+.sticky-form-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem -1rem -1rem;
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -6px 18px rgba(15, 23, 20, 0.06);
+  border-radius: 0 0 12px 12px;
+}
+
+.sticky-form-total {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.sticky-form-total strong {
+  font-size: 1.25rem;
+  color: var(--text);
+}
+
+@media (max-width: 640px) {
+  .sticky-form-bar {
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+    border-radius: 10px 10px 0 0;
+  }
+
+  .sticky-form-bar .btn {
+    min-height: 44px;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+}
+
+/* Clean Invoice View Action Toolbar & Format Strip */
+.invoice-actions-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.invoice-actions-primary,
+.invoice-actions-secondary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.invoice-format-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.9rem;
+}
+
+.invoice-format-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  min-width: 145px;
+  flex: 1 1 145px;
+}
+
+.invoice-format-field select {
+  min-height: 38px;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.invoice-format-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 38px;
+  padding: 0 0.25rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .invoice-actions-primary,
+  .invoice-actions-secondary {
+    width: 100%;
+  }
+
+  .invoice-actions-primary .btn {
+    flex: 1 1 calc(50% - 0.25rem);
+    justify-content: center;
+  }
+
+  .invoice-format-field {
+    min-width: calc(50% - 0.5rem);
+    flex: 1 1 calc(50% - 0.5rem);
+  }
+}

@@ -80,6 +80,26 @@ export async function updateCustomer(db, customerId, data) {
   });
 }
 
+export async function assertCustomerCanDelete(db, uid, customerId) {
+  const snap = await getDoc(doc(db, "customers", customerId));
+  if (!snap.exists()) throw new Error("Customer not found.");
+  const d = snap.data();
+  if (d.userId !== uid) throw new Error("Invalid customer.");
+  const bal = round2(Number(d.outstandingBalance) || 0);
+  if (Math.abs(bal) > 0.005) {
+    throw new Error(`Cannot delete customer with non-zero balance (₹${bal.toFixed(2)}). Settle balance first.`);
+  }
+  const qInv = query(
+    collection(db, "invoices"),
+    where("userId", "==", uid),
+    where("customerId", "==", customerId)
+  );
+  const invSnap = await getDocs(qInv);
+  if (!invSnap.empty) {
+    throw new Error(`Cannot delete customer linked to ${invSnap.size} invoice${invSnap.size === 1 ? "" : "s"}.`);
+  }
+}
+
 export async function deleteCustomer(db, customerId) {
   await deleteDoc(doc(db, "customers", customerId));
 }

@@ -324,6 +324,19 @@ function wireFiltersOnce() {
     }
   });
 
+  const exportMenu = document.getElementById("report-export-menu");
+  exportMenu?.querySelectorAll(".export-menu-item").forEach((item) => {
+    item.addEventListener("click", () => {
+      exportMenu.open = false;
+    });
+  });
+
+  document.addEventListener("click", (e) => {
+    if (exportMenu?.open && !exportMenu.contains(e.target)) {
+      exportMenu.open = false;
+    }
+  });
+
   filtersWired = true;
   syncCustomRangeVisibility();
 }

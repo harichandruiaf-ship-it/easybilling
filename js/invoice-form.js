@@ -649,6 +649,8 @@ export function initInvoiceForm(opts) {
     const invoiceDateIso =
       document.getElementById("inv-invoice-date")?.value?.trim() || todayIsoDateLocal();
     if (opts.onPreview) {
+      if (formPreviewBusy) return;
+      formPreviewBusy = true;
       try {
         await opts.onPreview({
         invoiceDateIso,

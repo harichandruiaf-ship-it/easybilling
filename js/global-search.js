@@ -297,17 +297,30 @@ export function setupGlobalSearch(opts) {
     if (!item?.href) return;
     closePanel();
     input.blur();
+    if (item.id === "page-add-customer") {
+      window.location.hash = "#/customers";
+      setTimeout(() => {
+        document.getElementById("cust-name")?.focus();
+        document.getElementById("form-customer")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
+      return;
+    }
     if (item.href.startsWith("#/history?q=")) {
       const q = new URLSearchParams(item.href.split("?")[1] || "").get("q") || "";
+      try {
+        sessionStorage.setItem("easybilling_pending_hist_q", q);
+      } catch (_) {
+        /* ignore */
+      }
       window.location.hash = "#/history";
-      queueMicrotask(() => {
+      setTimeout(() => {
         const hist = document.getElementById("hist-search");
         if (hist) {
           hist.value = q;
           hist.dispatchEvent(new Event("input", { bubbles: true }));
           document.getElementById("btn-history-apply")?.click();
         }
-      });
+      }, 150);
       return;
     }
     if (item.href.startsWith("#/customers?q=")) {

@@ -65,6 +65,7 @@ import {
   addCustomer,
   updateCustomer,
   deleteCustomer,
+  assertCustomerCanDelete,
   getCustomerById,
 } from "./customers.js";
 import { APP_VERSION } from "./app-version.js";
@@ -3552,6 +3553,7 @@ function renderCustomersListFromCache() {
       if (!ok) return;
       try {
         await withLoading(async () => {
+          await assertCustomerCanDelete(db, currentUser.uid, cid);
           await deleteCustomer(db, cid);
           await renderCustomersPage();
         }, "Deleting…");
@@ -5313,11 +5315,33 @@ function setupNetworkStatusBanner() {
   window.addEventListener("online", () => sync(true));
 }
 
+function setupStickyTotalSync() {
+  const src = document.getElementById("tot-total");
+  const dst = document.getElementById("sticky-tot-total");
+  if (!src || !dst) return;
+  const sync = () => {
+    dst.textContent = `₹${(src.textContent || "0.00").trim()}`;
+  };
+  sync();
+  new MutationObserver(sync).observe(src, { childList: true, characterData: true, subtree: true });
+}
+
+function setupSettingsUnsavedGuard() {
+  window.addEventListener("beforeunload", (e) => {
+    if (settingsEditMode && isSettingsFormDirty()) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+}
+
 setupAuthForm();
 setupThemeToggle();
 setupNetworkStatusBanner();
 setupVoiceDictation({ buttonId: "btn-qo-voice", targetId: "qo-memo", lang: "en-IN" });
 setupKeyboardShortcuts();
+setupStickyTotalSync();
+setupSettingsUnsavedGuard();
 setupAppSidebar();
 setupLoginHeroCarousel();
 setupSettingsForm();
