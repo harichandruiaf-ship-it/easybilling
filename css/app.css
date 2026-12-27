@@ -5999,13 +5999,28 @@ body.login-screen-active #app-main {
     max-height: none !important;
   }
 
-  body * {
+  body:has(#view-invoice:not([hidden])) * {
     visibility: hidden;
   }
 
-  #invoice-print-root,
-  #invoice-print-root * {
+  body:has(#view-invoice:not([hidden])) #invoice-print-root,
+  body:has(#view-invoice:not([hidden])) #invoice-print-root * {
     visibility: visible;
+  }
+
+  body:not(:has(#view-invoice:not([hidden]))) .mobile-bottom-nav,
+  body:not(:has(#view-invoice:not([hidden]))) .report-filters,
+  body:not(:has(#view-invoice:not([hidden]))) .page-quick-links,
+  body:not(:has(#view-invoice:not([hidden]))) .theme-toggle-btn,
+  body:not(:has(#view-invoice:not([hidden]))) .app-global-search,
+  body:not(:has(#view-invoice:not([hidden]))) .skip-to-content,
+  body:not(:has(#view-invoice:not([hidden]))) .btn-row {
+    display: none !important;
+  }
+
+  body:not(:has(#view-invoice:not([hidden]))) {
+    padding: 12mm !important;
+    background: #ffffff !important;
   }
 
   #invoice-print-root {
@@ -8378,4 +8393,72 @@ html.report-pdf-capture body {
   display: flex;
   gap: 0.4rem;
   flex-wrap: wrap;
+}
+
+/* ============================================================
+ * Phase 4: GSTR-3B Summary Grid & Branded Invoice Templates
+ * ============================================================ */
+
+.report-gstr3b-card {
+  margin-bottom: 1rem;
+}
+
+.gstr3b-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+}
+
+.gstr3b-bucket--total {
+  border-color: var(--primary);
+  background: rgba(26, 95, 74, 0.08);
+}
+
+@media (max-width: 1024px) {
+  .gstr3b-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .gstr3b-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Modern Emerald Invoice Template */
+.gst-invoice.inv-tpl-modern .inv-outside-header {
+  color: #14533f !important;
+  letter-spacing: 0.08em;
+}
+
+.gst-invoice.inv-tpl-modern .inv-a4-sheet-frame,
+.gst-invoice.inv-tpl-modern .inv-root-invoice {
+  border-color: #1a5f4a !important;
+}
+
+.gst-invoice.inv-tpl-modern .inv-goods-head-row th,
+.gst-invoice.inv-tpl-modern .inv-tax-head th {
+  background: #e7f3ee !important;
+  color: #0f3d2e !important;
+}
+
+/* Compact Minimal Invoice Template */
+.gst-invoice.inv-tpl-minimal .inv-outside-header {
+  letter-spacing: 0.14em;
+  color: #334155 !important;
+}
+
+.gst-invoice.inv-tpl-minimal .inv-a4-sheet-frame,
+.gst-invoice.inv-tpl-minimal .inv-root-invoice,
+.gst-invoice.inv-tpl-minimal td,
+.gst-invoice.inv-tpl-minimal th {
+  border-color: #cbd5e1 !important;
+}
+
+.gst-invoice.inv-tpl-minimal .inv-goods-head-row th,
+.gst-invoice.inv-tpl-minimal .inv-tax-head th {
+  background: #f8fafc !important;
+  color: #1e293b !important;
 }

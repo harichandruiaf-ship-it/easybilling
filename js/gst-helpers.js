@@ -318,3 +318,136 @@ export function gstr1ToCsv(gstr1) {
   }
   return `\uFEFF${lines.join("\r\n")}`;
 }
+
+/**
+ * Computes GSTR-3B Table 3.1(a) Outward Taxable Supplies summary from active invoices.
+ */
+export function buildGstr3bSummary(invoices = []) {
+  const active = (invoices || []).filter((inv) => inv && !inv.isDeleted);
+  let taxable = 0;
+  let igst = 0;
+  let cgst = 0;
+  let sgst = 0;
+  let interCount = 0;
+  let intraCount = 0;
+
+  for (const inv of active) {
+    taxable = round2(taxable + (Number(inv.subtotal) || 0));
+    const i = round2(Number(inv.igst) || 0);
+    const c = round2(Number(inv.cgst) || 0);
+    const s = round2(Number(inv.sgst) || 0);
+    igst = round2(igst + i);
+    cgst = round2(cgst + c);
+    sgst = round2(sgst + s);
+    if (String(inv.supplyType || "").toLowerCase() === "inter" || i > 0) interCount += 1;
+    else intraCount += 1;
+  }
+
+  return {
+    invoiceCount: active.length,
+    interCount,
+    intraCount,
+    taxableValue: taxable,
+    igst,
+    cgst,
+    sgst,
+    cess: 0,
+    totalTaxLiability: round2(igst + cgst + sgst),
+  };
+}
+
+function xmlEscape(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function tallyDateYmd(val) {
+  if (!val) return "";
+  let d = null;
+  if (typeof val.toDate === "function") d = val.toDate();
+  else if (val instanceof Date) d = val;
+  else if (typeof val === "string" || typeof val === "number") d = new Date(val);
+  if (!d || Number.isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/**
+ * Generates a TallyPrime-compatible Sales Voucher XML import envelope.
+ * Zero lock-in: CAs can import sales directly without re-keying vouchers.
+ */
+export function buildTallyXmlExport({ invoices = [], companyName = "Easy Billing" } = {}) {
+  const active = (invoices || []).filter((inv) => inv && !inv.isDeleted);
+  const voucherBlocks = active.map((inv) => {
+    const dt = tallyDateYmd(inv.date) || "20260401";
+    const num = xmlEscape(inv.invoiceNumber || inv.id || "");
+    const party = xmlEscape(String(inv.customerName || "Cash").trim() || "Cash");
+    const gstin = xmlEscape(String(inv.buyerGstin || "").trim().toUpperCase());
+    const total = round2(Number(inv.total) || 0).toFixed(2);
+    const subtotal = round2(Number(inv.subtotal) || 0).toFixed(2);
+    const cgst = round2(Number(inv.cgst) || 0);
+    const sgst = round2(Number(inv.sgst) || 0);
+    const igst = round2(Number(inv.igst) || 0);
+
+    const taxLedgers = [];
+    if (igst > 0) {
+      taxLedgers.push(
+        `<ALLLEDGERENTRIES.LIST><LEDGERNAME>IGST Output</LEDGERNAME><ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE><AMOUNT>${igst.toFixed(2)}</AMOUNT></ALLLEDGERENTRIES.LIST>`
+      );
+    } else {
+      if (cgst > 0) {
+        taxLedgers.push(
+          `<ALLLEDGERENTRIES.LIST><LEDGERNAME>CGST Output</LEDGERNAME><ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE><AMOUNT>${cgst.toFixed(2)}</AMOUNT></ALLLEDGERENTRIES.LIST>`
+        );
+      }
+      if (sgst > 0) {
+        taxLedgers.push(
+          `<ALLLEDGERENTRIES.LIST><LEDGERNAME>SGST Output</LEDGERNAME><ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE><AMOUNT>${sgst.toFixed(2)}</AMOUNT></ALLLEDGERENTRIES.LIST>`
+        );
+      }
+    }
+
+    return `<TALLYMESSAGE xmlns:UDF="TallyUDF">
+  <VOUCHER VCHTYPE="Sales" ACTION="Create">
+    <DATE>${dt}</DATE>
+    <VOUCHERTYPENAME>Sales</VOUCHERTYPENAME>
+    <VOUCHERNUMBER>${num}</VOUCHERNUMBER>
+    <PARTYLEDGERNAME>${party}</PARTYLEDGERNAME>
+    ${gstin ? `<PARTYGSTIN>${gstin}</PARTYGSTIN>` : ""}
+    <PERSISTEDVIEW>Invoice Voucher View</PERSISTEDVIEW>
+    <ALLLEDGERENTRIES.LIST>
+      <LEDGERNAME>${party}</LEDGERNAME>
+      <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+      <AMOUNT>-${total}</AMOUNT>
+    </ALLLEDGERENTRIES.LIST>
+    <ALLLEDGERENTRIES.LIST>
+      <LEDGERNAME>Sales Account</LEDGERNAME>
+      <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+      <AMOUNT>${subtotal}</AMOUNT>
+    </ALLLEDGERENTRIES.LIST>
+    ${taxLedgers.join("\n    ")}
+  </VOUCHER>
+</TALLYMESSAGE>`;
+  });
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<ENVELOPE>
+  <HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER>
+  <BODY>
+    <IMPORTDATA>
+      <REQUESTDESC>
+        <REPORTNAME>Vouchers</REPORTNAME>
+        <STATICVARIABLES>
+          <SVCURRENTCOMPANY>${xmlEscape(companyName)}</SVCURRENTCOMPANY>
+        </STATICVARIABLES>
+      </REQUESTDESC>
+      <REQUESTDATA>
+        ${voucherBlocks.join("\n        ")}
+      </REQUESTDATA>
+    </IMPORTDATA>
+  </BODY>
+</ENVELOPE>`;
+}

@@ -836,12 +836,13 @@ function buildMainInvoiceTable(inv, options = {}) {
 }
 
 function buildHeaderOutside(_inv, options = {}) {
+  const title = String(options.documentTitle || "TAX INVOICE").trim().toUpperCase() || "TAX INVOICE";
   const label = String(options.invoiceTypeLabel || "").trim();
   const typeLine = label
     ? `<div class="inv-outside-header-type">${escapeHtml(label)}</div>`
     : "";
   return `<div class="inv-outside-header-wrap">
-    <div class="inv-outside-header">TAX INVOICE</div>${typeLine}
+    <div class="inv-outside-header">${escapeHtml(title)}</div>${typeLine}
   </div>`;
 }
 
@@ -855,7 +856,14 @@ export function buildInvoiceHtml(inv, options = {}) {
 
 export function renderInvoiceDocument(inv, options = {}) {
   const root = document.createElement("div");
-  root.className = "invoice-doc gst-invoice invoice-a4-compact invoice-a4-single inv-a4-layout";
+  const tpl = String(options.templateStyle || "classic").trim().toLowerCase();
+  const tplClass =
+    tpl === "modern"
+      ? " inv-tpl-modern"
+      : tpl === "minimal"
+        ? " inv-tpl-minimal"
+        : "";
+  root.className = `invoice-doc gst-invoice invoice-a4-compact invoice-a4-single inv-a4-layout${tplClass}`;
   root.innerHTML = buildInvoiceHtml(inv, options);
   root.querySelectorAll("img.inv-sign-stamp-img").forEach((img) => {
     img.src = resolveStampAssetUrl();

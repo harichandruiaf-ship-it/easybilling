@@ -11,7 +11,31 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
-## [1.3.0] — 2026-12-27 *(Phase 3: Item Catalog UI, Receivables Aging, Party Ledger & Full Backup)*
+## [1.4.0] — 2026-12-27 *(Phase 4: GSTR-3B Summary, Tally XML, Document Types, Templates, Print CSS & Multi-User Blueprint)*
+
+**Added**
+- **GSTR-3B Table 3.1(a) Summary** (`buildGstr3bSummary` in `js/gst-helpers.js`, rendered card in `js/reports.js`): Outward taxable value, IGST, CGST, SGST, and total tax liability with intra/inter invoice counts.
+- **TallyPrime Sales Voucher XML Export** (`buildTallyXmlExport` in `js/gst-helpers.js`, `#report-download-tally-xml` in Reports): XML-escaped voucher export eliminating CA/accounting lock-in.
+- **Document Type Switcher** (`#invoice-view-doc-title`): Switch any invoice view/print/PDF between **Tax Invoice**, **Proforma Invoice**, **Quotation / Estimate**, **Delivery Challan**, **Credit Note**, and **Debit Note**.
+- **Invoice Visual Templates** (`#invoice-view-template-select`): **Classic GST**, **Modern Emerald**, and **Compact Minimal** print/PDF templates.
+- **Print Report Button** (`#report-print`) and multi-view print CSS.
+- **Multi-User & Multi-Business Blueprint** (`docs/MULTI_USER_ARCHITECTURE.md`): Target `/businesses/{businessId}` schema, RBAC matrix, rules skeleton, zero-downtime migration plan, and DPDP checklist.
+- Expanded `tests/gst-helpers.test.mjs` with GSTR-3B and Tally XML escaping unit tests.
+
+**Fixed**
+- `@media print` in `css/app.css` previously hid the entire page (`body * { visibility: hidden; }`) when printing Reports, Dashboard, or Customers. Scoped hiding exclusively to `body:has(#view-invoice:not([hidden]))`.
+
+**Changed**
+- Bumped `sw.js` `CACHE_NAME` to `easy-billing-v40`.
+- Synced app version to `1.4.0` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Added: `docs/MULTI_USER_ARCHITECTURE.md`
+- Modified: `CHANGELOG.md`, `css/app.css`, `index.html`, `js/app.js`, `js/app-version.js`, `js/gst-helpers.js`, `js/invoice-pdf.js`, `js/reports.js`, `package.json`, `sw.js`, `tests/gst-helpers.test.mjs`
+
+---
+
+## [1.3.0] — 2026-12-27 *(Commit `9188287` — Phase 3: Item Catalog UI, Receivables Aging, Party Ledger & Full Backup)*
 
 **Added**
 - **Product / Item Catalog UI** (`js/item-catalog-ui.js`, `#item-catalog-modal` in `index.html`): Add, edit, search, soft-archive, and 1-click **Use** saved items from **New invoice**, plus `<datalist id="invoice-item-catalog-list">` autocomplete on every `.inv-item-name` input (auto-fills HSN, Unit, and Rate).

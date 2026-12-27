@@ -4597,6 +4597,10 @@ async function renderInvoicePage(id) {
   if (stampChk) stampChk.checked = false;
   const typeSel = document.getElementById("invoice-view-type-select");
   if (typeSel) typeSel.value = "";
+  const docTitleSel = document.getElementById("invoice-view-doc-title");
+  if (docTitleSel) docTitleSel.value = "TAX INVOICE";
+  const tplSel = document.getElementById("invoice-view-template-select");
+  if (tplSel) tplSel.value = "classic";
 
   function getInvoiceTypeLabel() {
     const sel = document.getElementById("invoice-view-type-select");
@@ -4612,7 +4616,14 @@ async function renderInvoicePage(id) {
   function mountInvoiceView() {
     const includeStamp = stampChk ? stampChk.checked : false;
     const invoiceTypeLabel = getInvoiceTypeLabel();
-    const newNode = renderInvoiceDocument(inv, { includeStamp, invoiceTypeLabel });
+    const documentTitle = docTitleSel?.value || "TAX INVOICE";
+    const templateStyle = tplSel?.value || "classic";
+    const newNode = renderInvoiceDocument(inv, {
+      includeStamp,
+      invoiceTypeLabel,
+      documentTitle,
+      templateStyle,
+    });
     sheetMount.replaceChildren(newNode);
     viewNode = newNode;
   }
@@ -4631,6 +4642,12 @@ async function renderInvoicePage(id) {
   }
   if (typeSel) {
     typeSel.onchange = () => mountInvoiceView();
+  }
+  if (docTitleSel) {
+    docTitleSel.onchange = () => mountInvoiceView();
+  }
+  if (tplSel) {
+    tplSel.onchange = () => mountInvoiceView();
   }
   invoiceBreadcrumbLabel = inv.invoiceNumber || id;
   invoiceBreadcrumbState = "ready";
@@ -4759,6 +4776,10 @@ async function renderDeletedInvoicePage(archiveId) {
   if (stampChk) stampChk.checked = false;
   const typeSel = document.getElementById("invoice-view-type-select");
   if (typeSel) typeSel.value = "";
+  const docTitleSel = document.getElementById("invoice-view-doc-title");
+  if (docTitleSel) docTitleSel.value = "TAX INVOICE";
+  const tplSel = document.getElementById("invoice-view-template-select");
+  if (tplSel) tplSel.value = "classic";
 
   function getInvoiceTypeLabel() {
     const sel = document.getElementById("invoice-view-type-select");
@@ -4774,7 +4795,14 @@ async function renderDeletedInvoicePage(archiveId) {
   function mountInvoiceView() {
     const includeStamp = stampChk ? stampChk.checked : false;
     const invoiceTypeLabel = getInvoiceTypeLabel();
-    const newNode = renderInvoiceDocument(inv, { includeStamp, invoiceTypeLabel });
+    const documentTitle = docTitleSel?.value || "TAX INVOICE";
+    const templateStyle = tplSel?.value || "classic";
+    const newNode = renderInvoiceDocument(inv, {
+      includeStamp,
+      invoiceTypeLabel,
+      documentTitle,
+      templateStyle,
+    });
     sheetMount.replaceChildren(newNode);
     viewNode = newNode;
   }
@@ -4800,6 +4828,8 @@ async function renderDeletedInvoicePage(archiveId) {
     }
     if (stampChk) stampChk.onchange = null;
     if (typeSel) typeSel.onchange = null;
+    if (docTitleSel) docTitleSel.onchange = null;
+    if (tplSel) tplSel.onchange = null;
     return;
   }
 
@@ -4814,6 +4844,8 @@ async function renderDeletedInvoicePage(archiveId) {
 
   if (stampChk) stampChk.onchange = () => mountInvoiceView();
   if (typeSel) typeSel.onchange = () => mountInvoiceView();
+  if (docTitleSel) docTitleSel.onchange = () => mountInvoiceView();
+  if (tplSel) tplSel.onchange = () => mountInvoiceView();
 
   invoiceBreadcrumbLabel = inv.invoiceNumber || archiveId;
   invoiceBreadcrumbState = "ready";

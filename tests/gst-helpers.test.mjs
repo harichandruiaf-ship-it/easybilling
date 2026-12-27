@@ -10,6 +10,8 @@ import {
   buildWhatsAppInvoiceShareUrl,
   buildGstr1Payload,
   gstr1ToCsv,
+  buildGstr3bSummary,
+  buildTallyXmlExport,
 } from "../js/gst-helpers.js";
 
 test("GST state table and GSTIN parsing", () => {
@@ -142,4 +144,51 @@ test("buildGstr1Payload groups B2B, B2CL, B2CS, HSN, and neutralizes CSV injecti
   assert.ok(csv.includes("B2B,33ABCDE1234F1Z5"));
   assert.ok(csv.includes("B2CL"));
   assert.ok(csv.includes("B2CS (INTRA)"));
+});
+
+test("buildGstr3bSummary and buildTallyXmlExport handle GST split and XML escaping", () => {
+  const invoices = [
+    {
+      invoiceNumber: "10/2026-2027",
+      date: "2026-07-05",
+      customerName: "A & B <Textiles>",
+      buyerGstin: "33ABCDE1234F1Z5",
+      supplyType: "intra",
+      subtotal: 1000,
+      cgst: 25,
+      sgst: 25,
+      igst: 0,
+      total: 1050,
+    },
+    {
+      invoiceNumber: "11/2026-2027",
+      date: "2026-07-06",
+      customerName: "Mumbai Exports",
+      buyerGstin: "27AAACM1234A1Z2",
+      supplyType: "inter",
+      subtotal: 2000,
+      cgst: 0,
+      sgst: 0,
+      igst: 100,
+      total: 2100,
+    },
+    { invoiceNumber: "12/2026-2027", isDeleted: true, subtotal: 999, total: 999 },
+  ];
+
+  const g3 = buildGstr3bSummary(invoices);
+  assert.equal(g3.invoiceCount, 2);
+  assert.equal(g3.intraCount, 1);
+  assert.equal(g3.interCount, 1);
+  assert.equal(g3.taxableValue, 3000);
+  assert.equal(g3.cgst, 25);
+  assert.equal(g3.sgst, 25);
+  assert.equal(g3.igst, 100);
+  assert.equal(g3.totalTaxLiability, 150);
+
+  const xml = buildTallyXmlExport({ invoices, companyName: "Sri & Co" });
+  assert.ok(xml.includes("<SVCURRENTCOMPANY>Sri &amp; Co</SVCURRENTCOMPANY>"));
+  assert.ok(xml.includes("A &amp; B &lt;Textiles&gt;"));
+  assert.ok(xml.includes("<LEDGERNAME>IGST Output</LEDGERNAME>"));
+  assert.ok(xml.includes("<LEDGERNAME>CGST Output</LEDGERNAME>"));
+  assert.ok(!xml.includes("12/2026-2027"));
 });

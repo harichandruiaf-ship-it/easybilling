@@ -10,7 +10,12 @@ import {
   formatInvoiceDate,
   round2,
 } from "./invoices.js";
-import { buildGstr1Payload, gstr1ToCsv } from "./gst-helpers.js";
+import {
+  buildGstr1Payload,
+  gstr1ToCsv,
+  buildGstr3bSummary,
+  buildTallyXmlExport,
+} from "./gst-helpers.js";
 import {
   computeReceivablesAging,
   buildPartyLedgerRows,
@@ -260,6 +265,19 @@ function wireFiltersOnce() {
     void downloadPartyLedgerCsv();
   });
 
+  document.getElementById("report-download-tally-xml")?.addEventListener("click", () => {
+    try {
+      downloadTallyXml();
+    } catch (ex) {
+      console.error("[reports tally xml]", ex);
+      showToast(ex?.message || "Could not export Tally XML.", { type: "error" });
+    }
+  });
+
+  document.getElementById("report-print")?.addEventListener("click", () => {
+    window.print();
+  });
+
   document.getElementById("report-download-backup-json")?.addEventListener("click", () => {
     void downloadFullBackupJson();
   });
@@ -390,6 +408,20 @@ async function renderReportBody(invoices, customers, settings) {
           <div class="report-chart-inner report-chart-inner--tall"><canvas id="report-canvas-methods"></canvas></div>
         </div>
       </div>
+    </div>
+
+    <div class="card report-gstr3b-card">
+      <h3 class="h3-small">GSTR-3B Table 3.1(a) — Outward taxable supplies summary</h3>
+      ${(() => {
+        const g3 = buildGstr3bSummary(filtered);
+        return `<div class="gstr3b-grid">
+          <div class="aging-bucket"><span class="aging-bucket-label">Taxable Value</span><strong class="aging-bucket-amount">${escapeHtml(fmtInr(g3.taxableValue))}</strong><span class="muted small">${g3.invoiceCount} inv (${g3.intraCount} intra · ${g3.interCount} inter)</span></div>
+          <div class="aging-bucket"><span class="aging-bucket-label">Integrated Tax (IGST)</span><strong class="aging-bucket-amount">${escapeHtml(fmtInr(g3.igst))}</strong></div>
+          <div class="aging-bucket"><span class="aging-bucket-label">Central Tax (CGST)</span><strong class="aging-bucket-amount">${escapeHtml(fmtInr(g3.cgst))}</strong></div>
+          <div class="aging-bucket"><span class="aging-bucket-label">State/UT Tax (SGST)</span><strong class="aging-bucket-amount">${escapeHtml(fmtInr(g3.sgst))}</strong></div>
+          <div class="aging-bucket gstr3b-bucket--total"><span class="aging-bucket-label">Total Tax Liability</span><strong class="aging-bucket-amount">${escapeHtml(fmtInr(g3.totalTaxLiability))}</strong></div>
+        </div>`;
+      })()}
     </div>
 
     <div class="card report-aging-card">
@@ -1118,6 +1150,28 @@ function downloadGstr1(format) {
     `GSTR-1 ${ext.toUpperCase()} exported (${gstr1.summary.invoiceCount} inv, tax ₹${gstr1.summary.totalTax.toFixed(2)}).`,
     { type: "success" }
   );
+}
+
+function downloadTallyXml() {
+  if (!lastExportState || !lastExportState.filteredRows?.length) {
+    showToast("Generate a report with invoices first.", { type: "error" });
+    return;
+  }
+  const xml = buildTallyXmlExport({
+    invoices: lastExportState.filteredRows,
+    companyName: cacheSettings?.sellerName || "Easy Billing",
+  });
+  const suffix = `${localYmd(lastExportState.range.start)}--${localYmd(lastExportState.range.end)}`;
+  const blob = new Blob([xml], { type: "application/xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `tally-sales-vouchers-${suffix}.xml`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`Tally XML exported (${lastExportState.filteredRows.filter((r) => !r.isDeleted).length} vouchers).`, {
+    type: "success",
+  });
 }
 
 async function downloadPartyLedgerCsv() {

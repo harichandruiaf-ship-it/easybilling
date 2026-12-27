@@ -1,2 +1,2 @@
 /** Bump this string when you commit / ship a release — shown under Settings → App refresh. */
-export const APP_VERSION = "1.3.0";
+export const APP_VERSION = "1.4.0";
