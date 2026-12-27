@@ -198,6 +198,8 @@ const defaultSeller = {
   bankAccount: "",
   bankIfsc: "",
   sellerUpiId: "",
+  sellerLogoDataUrl: "",
+  sellerStampDataUrl: "",
   cgstPercent: 2.5,
   sgstPercent: 2.5,
   invoiceTerms: "",
@@ -245,6 +247,8 @@ export async function loadUserSettings(uid) {
     bankAccount: d.bankAccount || "",
     bankIfsc: d.bankIfsc || "",
     sellerUpiId: d.sellerUpiId || "",
+    sellerLogoDataUrl: d.sellerLogoDataUrl || "",
+    sellerStampDataUrl: d.sellerStampDataUrl || "",
     cgstPercent: typeof d.cgstPercent === "number" ? d.cgstPercent : 2.5,
     sgstPercent: typeof d.sgstPercent === "number" ? d.sgstPercent : 2.5,
     invoiceTerms: d.invoiceTerms || "",
@@ -279,6 +283,12 @@ export async function saveUserSettings(uid, settings) {
     jurisdictionFooter: settings.jurisdictionFooter || "",
     updatedAt: serverTimestamp(),
   };
+  if (typeof settings.sellerLogoDataUrl === "string") {
+    payload.sellerLogoDataUrl = settings.sellerLogoDataUrl;
+  }
+  if (typeof settings.sellerStampDataUrl === "string") {
+    payload.sellerStampDataUrl = settings.sellerStampDataUrl;
+  }
   if (typeof settings.sellerSubtitle === "string") {
     payload.sellerSubtitle = settings.sellerSubtitle;
   }

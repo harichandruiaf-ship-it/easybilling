@@ -45,11 +45,13 @@ import {
 import { paginateSlice, mountPaginationBar } from "./pagination.js";
 import { initInvoiceForm, isValidGstinOptional, isValidPanOptional } from "./invoice-form.js";
 import {
+  GST_STATES,
   stateFromGstin,
   buildUpiUri,
   buildWhatsAppInvoiceShareUrl,
   isValidUpiId,
 } from "./gst-helpers.js";
+import { compressImageFileToDataUrl } from "./branding-media.js";
 import {
   renderInvoiceDocument,
   printInvoice,
@@ -1465,16 +1467,6 @@ function setupAuthForm() {
     }
   });
 
-  const gstinInput = document.getElementById("set-gstin");
-  gstinInput?.addEventListener("blur", () => {
-    const st = stateFromGstin(gstinInput.value);
-    if (!st) return;
-    const sn = document.getElementById("set-state-name");
-    const sc = document.getElementById("set-state-code");
-    if (sn && !sn.value.trim()) sn.value = st.name;
-    if (sc && !sc.value.trim()) sc.value = st.code;
-  });
-
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     err.textContent = "";
@@ -1571,6 +1563,26 @@ function setupAuthForm() {
 
 let settingsSnapshot = null;
 let settingsEditMode = false;
+let pendingLogoDataUrl = null;
+let pendingStampDataUrl = null;
+
+function syncBrandingPreview(imgId, clearBtnId, dataUrl) {
+  const img = document.getElementById(imgId);
+  const clr = document.getElementById(clearBtnId);
+  const has = Boolean(dataUrl && String(dataUrl).trim());
+  if (img) {
+    if (has) img.src = dataUrl;
+    else img.removeAttribute("src");
+    img.classList.toggle("hidden", !has);
+  }
+  clr?.classList.toggle("hidden", !has);
+}
+
+function populateGstStatesDatalist() {
+  const dl = document.getElementById("gst-states-datalist");
+  if (!dl) return;
+  dl.innerHTML = GST_STATES.map((s) => `<option value="${escapeHtml(s.name)}">Code ${s.code}</option>`).join("");
+}
 
 const SETTINGS_FIELDS = [
   "set-name",
@@ -1699,6 +1711,10 @@ async function fillSettingsForm() {
   setVal("set-bank-account", s.bankAccount);
   setVal("set-bank-ifsc", s.bankIfsc);
   setVal("set-upi-id", s.sellerUpiId);
+  pendingLogoDataUrl = s.sellerLogoDataUrl || "";
+  pendingStampDataUrl = s.sellerStampDataUrl || "";
+  syncBrandingPreview("set-logo-preview", "btn-set-logo-clear", pendingLogoDataUrl);
+  syncBrandingPreview("set-stamp-preview", "btn-set-stamp-clear", pendingStampDataUrl);
   setVal("set-jurisdiction", s.jurisdictionFooter);
   setVal("set-terms", s.invoiceTerms);
   setBrandBusinessName(s.sellerName, { uid: currentUser.uid });
@@ -1781,6 +1797,55 @@ function setupSettingsForm() {
     if (sc && !sc.value.trim()) sc.value = st.code;
   });
 
+  const stateNameInput = document.getElementById("set-state-name");
+  stateNameInput?.addEventListener("change", () => {
+    const match = GST_STATES.find(
+      (s) => s.name.toLowerCase() === stateNameInput.value.trim().toLowerCase()
+    );
+    const sc = document.getElementById("set-state-code");
+    if (match && sc) sc.value = match.code;
+  });
+
+  document.getElementById("set-logo-file")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageFileToDataUrl(file, { maxWidth: 320, maxHeight: 140 });
+      pendingLogoDataUrl = dataUrl;
+      syncBrandingPreview("set-logo-preview", "btn-set-logo-clear", dataUrl);
+      showToast("Logo ready — click Save settings to apply.");
+    } catch (ex) {
+      e.target.value = "";
+      showToast(ex?.message || "Could not process logo.", { type: "error" });
+    }
+  });
+  document.getElementById("btn-set-logo-clear")?.addEventListener("click", () => {
+    pendingLogoDataUrl = "";
+    const f = document.getElementById("set-logo-file");
+    if (f) f.value = "";
+    syncBrandingPreview("set-logo-preview", "btn-set-logo-clear", "");
+  });
+
+  document.getElementById("set-stamp-file")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageFileToDataUrl(file, { maxWidth: 280, maxHeight: 220 });
+      pendingStampDataUrl = dataUrl;
+      syncBrandingPreview("set-stamp-preview", "btn-set-stamp-clear", dataUrl);
+      showToast("Stamp/signature ready — click Save settings to apply.");
+    } catch (ex) {
+      e.target.value = "";
+      showToast(ex?.message || "Could not process stamp.", { type: "error" });
+    }
+  });
+  document.getElementById("btn-set-stamp-clear")?.addEventListener("click", () => {
+    pendingStampDataUrl = "";
+    const f = document.getElementById("set-stamp-file");
+    if (f) f.value = "";
+    syncBrandingPreview("set-stamp-preview", "btn-set-stamp-clear", "");
+  });
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!settingsEditMode) return;
@@ -1819,7 +1884,7 @@ function setupSettingsForm() {
       showValidationToast("CGST and SGST must be between 0 and 100.", { errEl });
       return;
     }
-    if (!isSettingsFormDirty()) {
+    if (!isSettingsFormDirty() && pendingLogoDataUrl === null && pendingStampDataUrl === null) {
       showToast("No changes to save.", { type: "info" });
       setSettingsEditMode(false);
       return;
@@ -1857,6 +1922,8 @@ function setupSettingsForm() {
         bankAccount: document.getElementById("set-bank-account").value.trim(),
         bankIfsc: document.getElementById("set-bank-ifsc").value.trim(),
         sellerUpiId,
+        sellerLogoDataUrl: typeof pendingLogoDataUrl === "string" ? pendingLogoDataUrl : undefined,
+        sellerStampDataUrl: typeof pendingStampDataUrl === "string" ? pendingStampDataUrl : undefined,
         invoiceTerms: document.getElementById("set-terms").value.trim(),
         jurisdictionFooter: document.getElementById("set-jurisdiction").value.trim(),
           }),
@@ -1937,6 +2004,8 @@ function mergeSellerIntoInvoicePayload(payload, seller) {
     bankAccount: seller.bankAccount || "",
     bankIfsc: seller.bankIfsc || "",
     sellerUpiId: seller.sellerUpiId || "",
+    sellerLogoDataUrl: seller.sellerLogoDataUrl || "",
+    sellerStampDataUrl: seller.sellerStampDataUrl || "",
     invoiceTerms: seller.invoiceTerms || "",
     jurisdictionFooter: seller.jurisdictionFooter || "",
   };
@@ -2916,16 +2985,6 @@ function setupCustomerPaymentModal() {
     }
   });
 
-  const gstinInput = document.getElementById("set-gstin");
-  gstinInput?.addEventListener("blur", () => {
-    const st = stateFromGstin(gstinInput.value);
-    if (!st) return;
-    const sn = document.getElementById("set-state-name");
-    const sc = document.getElementById("set-state-code");
-    if (sn && !sn.value.trim()) sn.value = st.name;
-    if (sc && !sc.value.trim()) sc.value = st.code;
-  });
-
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const errEl = document.getElementById("customer-payment-error");
@@ -3009,16 +3068,6 @@ function setupCustomerEditModal() {
   });
   backdrop?.addEventListener("click", () => {
     closeCustomerEditModal();
-  });
-
-  const gstinInput = document.getElementById("set-gstin");
-  gstinInput?.addEventListener("blur", () => {
-    const st = stateFromGstin(gstinInput.value);
-    if (!st) return;
-    const sn = document.getElementById("set-state-name");
-    const sc = document.getElementById("set-state-code");
-    if (sn && !sn.value.trim()) sn.value = st.name;
-    if (sc && !sc.value.trim()) sc.value = st.code;
   });
 
   form.addEventListener("submit", async (e) => {
@@ -5248,6 +5297,7 @@ setupKeyboardShortcuts();
 setupAppSidebar();
 setupLoginHeroCarousel();
 setupSettingsForm();
+populateGstStatesDatalist();
 setupSettingsHardRefresh();
 setupInfoTips();
 setupInvoiceForm();

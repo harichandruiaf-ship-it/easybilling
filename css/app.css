@@ -8550,3 +8550,77 @@ html.report-pdf-capture body {
     padding: 0;
   }
 }
+
+/* ============================================================
+ * Phase 6: Custom Branding Uploads, Invoice Logo & Discount Row
+ * ============================================================ */
+
+.branding-upload-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 600px) {
+  .branding-upload-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.branding-upload-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.branding-upload-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.branding-preview-img {
+  max-height: 72px;
+  max-width: 100%;
+  object-fit: contain;
+  align-self: flex-start;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px;
+}
+
+.inv-seller-logo {
+  display: block;
+  max-height: 44px;
+  max-width: 130px;
+  object-fit: contain;
+  margin-bottom: 4px;
+}
+
+.inv-thermal-logo {
+  max-height: 36px;
+  max-width: 110px;
+  object-fit: contain;
+  margin-bottom: 3px;
+}
+
+.totals-discount-input-label {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  font-weight: 500;
+}
+
+.totals-discount-input {
+  width: 5.5rem;
+  padding: 0.25rem 0.45rem;
+  text-align: right;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}

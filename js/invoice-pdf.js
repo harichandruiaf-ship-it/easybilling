@@ -276,7 +276,11 @@ function buildPartyStack(p, opts = {}) {
 }
 
 function buildSellerStack(inv) {
-  return buildPartyStack(
+  const logoUrl = nz(inv.sellerLogoDataUrl) ? String(inv.sellerLogoDataUrl).trim() : "";
+  const logoHtml = logoUrl
+    ? `<img class="inv-seller-logo" src="${escapeHtml(logoUrl)}" alt="${escapeHtml(inv.sellerName || "")} logo" />`
+    : "";
+  return `${logoHtml}${buildPartyStack(
     {
       name: inv.sellerName,
       address: inv.sellerAddress,
@@ -290,7 +294,7 @@ function buildSellerStack(inv) {
       email: inv.sellerEmail,
     },
     { omitPlaceOfSupply: true }
-  );
+  )}`;
 }
 
 function buildBillToStack(inv) {
@@ -455,6 +459,20 @@ function buildGoodsTbodyHtml(inv) {
   let goodsTaxRows = "";
   let totalTax = 0;
   if (items.length > 0) {
+    const discAmt = round2(Number(inv.discountAmount) || 0);
+    const discPct = round2(Number(inv.discountPercent) || 0);
+    const discountRowHtml =
+      discAmt > 0.005
+        ? `<tr class="inv-goods-tax-agg inv-goods-discount">
+  <td class="inv-goods-filler">${EMPTY_FIELD}</td>
+  <td class="c-desc inv-goods-tax-desc"><span class="inv-tax-line">Discount @ ${discPct}%</span></td>
+  <td class="inv-goods-filler">${EMPTY_FIELD}</td>
+  <td class="inv-goods-filler">${EMPTY_FIELD}</td>
+  <td class="inv-goods-filler">${EMPTY_FIELD}</td>
+  <td class="inv-goods-filler">${EMPTY_FIELD}</td>
+  <td class="num">−${formatMoney(discAmt)}</td>
+</tr>\n`
+        : "";
     if (rates.kind === "inter") {
       const igstAll =
         typeof inv.igst === "number" && !Number.isNaN(inv.igst)
@@ -502,6 +520,7 @@ function buildGoodsTbodyHtml(inv) {
   <td class="num"><strong>${formatMoney(sgstAll)}</strong></td>
 </tr>`;
     }
+    goodsTaxRows = `${discountRowHtml}${goodsTaxRows}`;
     const rawInvTotal = round2(taxableSum + totalTax);
     const invTotalNum = round2(Number(inv.total) || 0);
     const roundOffVal = round2(invTotalNum - rawInvTotal);
@@ -772,12 +791,15 @@ function buildSignatureRow(inv, options = {}) {
   const textBlock = `${forLine}
       ${authLine}`;
 
+  const customStamp = nz(inv.sellerStampDataUrl) ? String(inv.sellerStampDataUrl).trim() : "";
+  const stampSrc = customStamp || resolveStampAssetUrl();
+  const stampAttr = customStamp ? ` data-custom-stamp="1"` : "";
   const companyCell = includeStamp
     ? `<td colspan="5" class="inv-sign-company inv-sign-company--with-stamp">
       <div class="inv-sign-company-stack">
         ${forLine}
         <div class="inv-sign-stamp-wrap" aria-hidden="true">
-          <img class="inv-sign-stamp-img" src="${escapeHtml(resolveStampAssetUrl())}" alt="" width="150" height="235" decoding="sync" loading="eager" />
+          <img class="inv-sign-stamp-img" src="${escapeHtml(stampSrc)}"${stampAttr} alt="" width="150" height="235" decoding="sync" loading="eager" />
         </div>
         ${authLine}
       </div>
@@ -892,7 +914,18 @@ function buildThermalReceiptHtml(inv, options = {}) {
       ? `<div class="th-row"><span>Round Off</span><span>${roundOff > 0 ? "+" : ""}₹${formatMoney(roundOff)}</span></div>`
       : "";
 
+  const discAmtTh = round2(Number(inv.discountAmount) || 0);
+  const discPctTh = round2(Number(inv.discountPercent) || 0);
+  const discRowTh =
+    discAmtTh > 0.005
+      ? `<div class="th-row"><span>Discount (${discPctTh}%)</span><span>−₹${formatMoney(discAmtTh)}</span></div>`
+      : "";
+  const logoTh = nz(inv.sellerLogoDataUrl)
+    ? `<div class="th-center"><img class="inv-thermal-logo" src="${escapeHtml(String(inv.sellerLogoDataUrl).trim())}" alt="" /></div>`
+    : "";
+
   return `<div class="inv-thermal ${widthClass}">
+    ${logoTh}
     <div class="th-center th-title">${escapeHtml(title)}</div>
     <div class="th-center th-seller"><strong>${escapeHtml(inv.sellerName || "")}</strong></div>
     ${nz(inv.sellerAddress) ? `<div class="th-center th-small">${escapeHtml(inv.sellerAddress)}</div>` : ""}
@@ -905,6 +938,7 @@ function buildThermalReceiptHtml(inv, options = {}) {
     <div class="th-sep"></div>
     ${itemLines || `<div class="th-small th-center">— No items —</div>`}
     <div class="th-sep"></div>
+    ${discRowTh}
     <div class="th-row"><span>Taxable</span><span>₹${formatMoney(subtotal)}</span></div>
     ${taxRows}
     ${roundRow}
@@ -935,7 +969,9 @@ export function renderInvoiceDocument(inv, options = {}) {
   root.className = `invoice-doc gst-invoice invoice-a4-compact invoice-a4-single inv-a4-layout${tplClass}`;
   root.innerHTML = buildInvoiceHtml(inv, options);
   root.querySelectorAll("img.inv-sign-stamp-img").forEach((img) => {
-    img.src = resolveStampAssetUrl();
+    if (img.getAttribute("data-custom-stamp") !== "1") {
+      img.src = resolveStampAssetUrl();
+    }
   });
   return root;
 }

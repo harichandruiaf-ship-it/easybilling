@@ -871,7 +871,7 @@
           </label>
           <label>
             State name
-            <input type="text" id="set-state-name" maxlength="80" placeholder="e.g. Tamil Nadu" />
+            <input type="text" id="set-state-name" list="gst-states-datalist" maxlength="80" placeholder="e.g. Tamil Nadu" />
           </label>
           <label>
             State code
@@ -932,6 +932,22 @@
             Jurisdiction line (optional, footer)
             <input type="text" id="set-jurisdiction" maxlength="200" placeholder="e.g. Subject to Salem Jurisdiction" />
           </label>
+          <h2 class="h2-small">Business branding (Logo &amp; Stamp / Signature)</h2>
+          <p class="muted small">Upload optional PNG/JPG/WebP images (auto-compressed on your device) to print on invoices and thermal receipts.</p>
+          <div class="branding-upload-grid">
+            <div class="branding-upload-card">
+              <span class="branding-upload-label">Business logo</span>
+              <img id="set-logo-preview" class="branding-preview-img hidden" alt="Business logo preview" />
+              <input type="file" id="set-logo-file" accept="image/png,image/jpeg,image/webp" />
+              <button type="button" class="btn btn-ghost btn-small hidden" id="btn-set-logo-clear">Remove logo</button>
+            </div>
+            <div class="branding-upload-card">
+              <span class="branding-upload-label">Stamp / Signature</span>
+              <img id="set-stamp-preview" class="branding-preview-img hidden" alt="Stamp or signature preview" />
+              <input type="file" id="set-stamp-file" accept="image/png,image/jpeg,image/webp" />
+              <button type="button" class="btn btn-ghost btn-small hidden" id="btn-set-stamp-clear">Remove stamp</button>
+            </div>
+          </div>
           <h2 class="h2-small">Terms &amp; conditions (printed on invoice)</h2>
           <label>
             <textarea id="set-terms" rows="5" maxlength="4000" placeholder="Optional — appears at bottom of PDF"></textarea>
@@ -1253,8 +1269,14 @@
           <button type="button" class="btn btn-secondary" id="btn-open-item-catalog">Item catalog</button>
         </div>
         <datalist id="invoice-item-catalog-list"></datalist>
+        <datalist id="gst-states-datalist"></datalist>
 
         <div class="totals-box" id="totals-preview">
+          <div class="totals-row">
+            <label for="inv-discount-pct" class="totals-discount-input-label">Discount % (optional)</label>
+            <input type="number" id="inv-discount-pct" min="0" max="100" step="0.01" value="0" class="totals-discount-input" />
+          </div>
+          <div class="totals-row hidden" id="tot-discount-row"><span id="tot-discount-label">Discount</span><span id="tot-discount-amt">−0.00</span></div>
           <div class="totals-row"><span>Taxable value (subtotal)</span><span id="tot-sub">0.00</span></div>
           <div id="totals-breakdown-intra">
             <div class="totals-row"><span id="tot-cgst-label">CGST</span><span id="tot-cgst">0.00</span></div>
@@ -1911,7 +1933,7 @@
             GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.
           </p>
           <p class="app-footer-meta muted small">
-            App version <span id="footer-app-version">1.5.0</span>
+            App version <span id="footer-app-version">1.6.0</span>
           </p>
         </div>
 

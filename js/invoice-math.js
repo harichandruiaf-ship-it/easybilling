@@ -23,6 +23,17 @@ export function round2(n) {
   return (sign * Math.round(scaled + 1e-8)) / 100;
 }
 
+/**
+ * Computes invoice-level discount safely (clamped 0–100%).
+ */
+export function applyInvoiceDiscount(grossSubtotal, discountPercent = 0) {
+  const gross = round2(Math.max(0, Number(grossSubtotal) || 0));
+  const pct = round2(Math.min(100, Math.max(0, Number(discountPercent) || 0)));
+  const discountAmount = pct > 0 ? round2(gross * (pct / 100)) : 0;
+  const taxableValue = round2(Math.max(0, gross - discountAmount));
+  return { grossSubtotal: gross, discountPercent: pct, discountAmount, taxableValue };
+}
+
 export function computeTotals(subtotal, cgstPercent, sgstPercent) {
   const s = round2(subtotal);
   const c = Number(cgstPercent) || 0;

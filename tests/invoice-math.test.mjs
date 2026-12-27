@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   round2,
   roundOffRupee,
+  applyInvoiceDiscount,
   computeTotals,
   computeTotalsInterState,
 } from "../js/invoice-math.js";
@@ -71,4 +72,31 @@ test("computeTotals intra and inter agree on small taxable value (11 @ 5%)", () 
 test("computeTotalsInterState avoids float drift in igstPercent", () => {
   const t = computeTotalsInterState(100, 0.1, 0.2);
   assert.equal(t.igstPercent, 0.3);
+});
+
+test("applyInvoiceDiscount clamps percent and computes taxable value accurately", () => {
+  assert.deepEqual(applyInvoiceDiscount(1000, 0), {
+    grossSubtotal: 1000,
+    discountPercent: 0,
+    discountAmount: 0,
+    taxableValue: 1000,
+  });
+  assert.deepEqual(applyInvoiceDiscount(1000, 10), {
+    grossSubtotal: 1000,
+    discountPercent: 10,
+    discountAmount: 100,
+    taxableValue: 900,
+  });
+  assert.deepEqual(applyInvoiceDiscount(500, 150), {
+    grossSubtotal: 500,
+    discountPercent: 100,
+    discountAmount: 500,
+    taxableValue: 0,
+  });
+  assert.deepEqual(applyInvoiceDiscount(500, -5), {
+    grossSubtotal: 500,
+    discountPercent: 0,
+    discountAmount: 0,
+    taxableValue: 500,
+  });
 });

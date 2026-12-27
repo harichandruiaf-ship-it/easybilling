@@ -11,7 +11,26 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
-## [1.5.0] — 2026-12-27 *(Phase 5: Thermal 58/80mm Receipts, Voice Quick-Order, Offline Persistence & CI)*
+## [1.6.0] — 2026-12-27 *(Phase 6: Custom Logo/Stamp Branding, Invoice Discount % & GST State Autocomplete)*
+
+**Added**
+- **Custom Business Branding Uploads** (`js/branding-media.js`, `#view-settings`, `js/auth.js`, `js/invoice-pdf.js`): Upload PNG/JPG/WebP **Logo** and **Stamp / Signature** images, auto-compressed client-side via `<canvas>` to compact data URLs stored in `users/{uid}`, with live preview and remove buttons. Rendered across **A4** and **Thermal 58/80mm** invoice templates without overwriting custom stamps with the fallback SVG.
+- **Invoice-Level Discount (%)** (`applyInvoiceDiscount` in `js/invoice-math.js`, `#inv-discount-pct` in `index.html`, `js/invoice-form.js`, `js/invoices.js`, `js/invoice-pdf.js`): Live discount preview before GST calculation, persisted cleanly with backward-compatible defaults (`discountPercent: 0`, `discountAmount: 0`), and printed on both A4 and Thermal receipts when `> 0`.
+- **Indian GST State Autocomplete** (`<datalist id="gst-states-datalist">`): Populated from `GST_STATES` and wired to `#set-state-name` so selecting a state automatically fills the matching 2-digit GST state code.
+- Expanded `tests/invoice-math.test.mjs` with `applyInvoiceDiscount` clamping and math tests (22/22 passing).
+
+**Changed**
+- Persisted `sellerUpiId`, `sellerLogoDataUrl`, `sellerStampDataUrl`, `grossSubtotal`, `discountPercent`, and `discountAmount` in `invoiceFieldsFromPayload` (`js/invoices.js`).
+- Pre-cached `./js/branding-media.js` in `sw.js` and bumped `CACHE_NAME` to `easy-billing-v42`.
+- Synced app version to `1.6.0` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Added: `js/branding-media.js`
+- Modified: `CHANGELOG.md`, `css/app.css`, `index.html`, `js/app.js`, `js/app-version.js`, `js/auth.js`, `js/invoice-form.js`, `js/invoice-math.js`, `js/invoice-pdf.js`, `js/invoices.js`, `package.json`, `sw.js`, `tests/invoice-math.test.mjs`
+
+---
+
+## [1.5.0] — 2026-12-27 *(Commit `8881cd6` — Phase 5: Thermal 58/80mm Receipts, Voice Quick-Order, Offline Persistence & CI)*
 
 **Added**
 - **Thermal 58mm & 80mm Receipt Print Templates** (`buildThermalReceiptHtml` in `js/invoice-pdf.js`, `#invoice-view-template-select`, `css/app.css`): Monospace roll-ready receipt layouts with seller/GSTIN, itemized qty × rate, CGST/SGST/IGST, Round Off, Total, paid/due status, and UPI ID.

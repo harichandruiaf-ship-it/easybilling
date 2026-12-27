@@ -1,4 +1,5 @@
 import { computeTotals, computeTotalsInterState, round2, roundOffRupee } from "./invoices.js";
+import { applyInvoiceDiscount } from "./invoice-math.js";
 import { withLoading } from "./loading.js";
 import { showValidationToast } from "./toast.js";
 import { confirmAction } from "./confirm-dialog.js";
@@ -370,15 +371,28 @@ export function initInvoiceForm(opts) {
       sub += lineAmount(qn, rn);
     });
     sub = round2(sub);
+    const discPctRaw = parseFloat(document.getElementById("inv-discount-pct")?.value || "0");
+    const disc = applyInvoiceDiscount(sub, Number.isFinite(discPctRaw) ? discPctRaw : 0);
     const t =
       getSupplyType() === "inter"
-        ? computeTotalsInterState(sub, taxRates.cgstPercent, taxRates.sgstPercent)
-        : computeTotals(sub, taxRates.cgstPercent, taxRates.sgstPercent);
+        ? computeTotalsInterState(disc.taxableValue, taxRates.cgstPercent, taxRates.sgstPercent)
+        : computeTotals(disc.taxableValue, taxRates.cgstPercent, taxRates.sgstPercent);
+    t.grossSubtotal = disc.grossSubtotal;
+    t.discountPercent = disc.discountPercent;
+    t.discountAmount = disc.discountAmount;
+    const elGross = document.getElementById("tot-gross-sub");
+    const elDiscRow = document.getElementById("tot-discount-row");
+    const elDiscLabel = document.getElementById("tot-discount-label");
+    const elDiscAmt = document.getElementById("tot-discount-amt");
     const elSub = document.getElementById("tot-sub");
     const elCgst = document.getElementById("tot-cgst");
     const elSgst = document.getElementById("tot-sgst");
     const elIgst = document.getElementById("tot-igst");
     const elTot = document.getElementById("tot-total");
+    if (elGross) elGross.textContent = disc.grossSubtotal.toFixed(2);
+    if (elDiscRow) elDiscRow.classList.toggle("hidden", !(disc.discountAmount > 0));
+    if (elDiscLabel) elDiscLabel.textContent = `Discount (${disc.discountPercent}%)`;
+    if (elDiscAmt) elDiscAmt.textContent = `−${disc.discountAmount.toFixed(2)}`;
     if (elSub) elSub.textContent = t.subtotal.toFixed(2);
     if (elCgst) elCgst.textContent = t.cgst.toFixed(2);
     if (elSgst) elSgst.textContent = t.sgst.toFixed(2);
@@ -386,6 +400,8 @@ export function initInvoiceForm(opts) {
     if (elTot) elTot.textContent = t.total.toFixed(2);
     return t;
   }
+
+  document.getElementById("inv-discount-pct")?.addEventListener("input", recalcTotals);
 
   tbody.addEventListener("input", (e) => {
     if (e.target.matches(".inv-qty, .inv-rate")) recalcTotals();
@@ -661,6 +677,9 @@ export function initInvoiceForm(opts) {
         amountPaidOnInvoice,
         selectedCustomerId,
         items,
+        grossSubtotal: totals.grossSubtotal ?? totals.subtotal,
+        discountPercent: totals.discountPercent ?? 0,
+        discountAmount: totals.discountAmount ?? 0,
         subtotal: totals.subtotal,
         cgst: totals.cgst,
         sgst: totals.sgst,
