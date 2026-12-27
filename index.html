@@ -169,7 +169,7 @@
               <button type="button" class="nav-profile-dropdown-item" id="nav-profile-theme" role="menuitem">Toggle dark / light mode</button>
               <div class="export-menu-divider"></div>
               <a href="#/help" class="nav-profile-dropdown-item" role="menuitem">Help centre</a>
-              <a href="#/about" class="nav-profile-dropdown-item" role="menuitem">About (v2.3.1)</a>
+              <a href="#/about" class="nav-profile-dropdown-item" role="menuitem">About (v2.4.0)</a>
               <div class="export-menu-divider"></div>
               <button type="button" class="nav-profile-dropdown-item nav-profile-dropdown-item--danger" id="btn-nav-signout" role="menuitem">Sign out</button>
             </div>
@@ -738,7 +738,7 @@
     </section>
 
     <!-- Quick orders (draft reminders before invoicing) -->
-    <section id="view-quick-orders" class="view container" hidden>
+    <section id="view-quick-orders" class="view container container-wide" hidden>
       <h1 class="page-title">
         <span class="page-title-icon" aria-hidden="true">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
@@ -1498,7 +1498,7 @@
     </section>
 
     <!-- Customers -->
-    <section id="view-customers" class="view container" hidden>
+    <section id="view-customers" class="view container container-wide" hidden>
       <h1 class="page-title">
         <span class="page-title-icon" aria-hidden="true">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -1554,11 +1554,12 @@
           <table class="customers-data-table" aria-label="Customer directory table">
             <thead>
               <tr>
-                <th>Customer</th>
-                <th>Phone</th>
-                <th>GSTIN</th>
-                <th class="num">Outstanding (₹)</th>
-                <th class="cust-th-actions">Actions</th>
+              <th>Customer</th>
+              <th>Address</th>
+              <th>Phone</th>
+              <th>GSTIN</th>
+              <th class="num">Outstanding (₹)</th>
+              <th class="cust-th-actions">Actions</th>
               </tr>
             </thead>
             <tbody id="customers-table-tbody"></tbody>
@@ -1688,7 +1689,7 @@
           <span class="modal-heading-icon" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           </span>
-          <span class="modal-heading-text">Record payment</span>
+          <span class="modal-heading-text">Record receipt</span>
         </h2>
         <p class="muted small" id="customer-payment-for"></p>
         <p class="muted small">Outstanding: <strong id="customer-payment-outstanding"></strong></p>
@@ -1699,8 +1700,8 @@
             Amount received (₹)
             <div class="pay-amount-row">
               <input type="number" id="pay-amount" min="0.01" step="0.01" required />
-              <button type="button" class="btn btn-secondary btn-small pay-full-balance-btn" id="btn-pay-full-balance" title="Fill full outstanding balance">
-                Pay full
+              <button type="button" class="btn btn-secondary btn-small pay-full-balance-btn" id="btn-pay-full-balance" title="Auto-fill the full pending balance received">
+                Fill full due
               </button>
             </div>
             <span class="muted small pay-remaining-preview" id="pay-remaining-preview" aria-live="polite"></span>
@@ -2077,6 +2078,10 @@
         <button type="button" class="btn btn-secondary btn-small" id="hist-sort-dir" title="Reverse sort order">
           <span id="hist-sort-dir-label">Newest first</span>
         </button>
+        <div class="segmented-control history-view-toggle" id="history-view-toggle" role="group" aria-label="Invoice list layout">
+          <button type="button" class="segmented-btn" data-hist-view="cards" aria-pressed="false" title="Card view">Cards</button>
+          <button type="button" class="segmented-btn is-active" data-hist-view="table" aria-pressed="true" title="Table view">Table</button>
+        </div>
       </div>
 
       <p class="muted small history-bulk-hint">Bulk download uses the same filters as the list below (max 100 invoices per ZIP).</p>
@@ -2084,6 +2089,26 @@
       <p class="muted small" id="history-count" hidden></p>
       <p class="muted" id="history-empty">No invoices yet. <a href="#/create" class="text-link">Create your first invoice</a>.</p>
       <ul class="invoice-list" id="history-list"></ul>
+      <div class="card history-table-card hidden" id="history-table-wrap">
+        <div class="table-wrap">
+          <table class="history-data-table" aria-label="Invoice register table">
+            <thead>
+              <tr>
+                <th>Invoice #</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>GSTIN</th>
+                <th>Method</th>
+                <th>Status</th>
+                <th class="num">Total (₹)</th>
+                <th class="num">Due (₹)</th>
+                <th class="hist-th-actions">Action</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-tbody"></tbody>
+          </table>
+        </div>
+      </div>
       <nav class="pagination-wrap" id="history-pagination" aria-label="Invoice register pages" hidden></nav>
     </section>
 
@@ -2176,7 +2201,7 @@
             GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.
           </p>
           <p class="app-footer-meta muted small">
-            App version <span id="footer-app-version">2.3.1</span>
+            App version <span id="footer-app-version">2.4.0</span>
           </p>
         </div>
 

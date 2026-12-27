@@ -10563,3 +10563,143 @@ select,
     min-height: 0;
   }
 }
+
+/* ============================================================================
+ * v2.4.0 — Full-Width Data Screens, Invoice Register Data Table & Receipt Labels
+ * ============================================================================ */
+
+/* Use full available viewport width on data-heavy views */
+.container-wide,
+#view-dashboard.container-wide,
+#view-reports.container-wide,
+#view-customers.container-wide,
+#view-history.container-wide,
+#view-quick-orders.container-wide {
+  max-width: min(1760px, 100%) !important;
+  padding-left: clamp(0.75rem, 2vw, 1.75rem);
+  padding-right: clamp(0.75rem, 2vw, 1.75rem);
+}
+
+/* Customer Cards flow into neat multi-column grid on wide screens */
+@media (min-width: 900px) {
+  #customers-list.invoice-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 0.9rem;
+  }
+
+  #customers-list.invoice-list > li {
+    margin: 0;
+  }
+
+  #customers-list .customer-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+}
+
+.cust-table-addr {
+  max-width: 280px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.hist-nowrap {
+  white-space: nowrap;
+}
+
+/* Invoice Register Cards <-> Table toggle & full-width Data Table */
+.history-sort-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.history-view-toggle {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.history-table-card {
+  padding: 0.45rem 0.65rem;
+  overflow: hidden;
+}
+
+.history-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.history-data-table th,
+.history-data-table td {
+  padding: 0.68rem 0.72rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.history-data-table th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.history-data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.history-data-table tbody tr:hover {
+  background: rgba(26, 95, 74, 0.04);
+}
+
+[data-theme="dark"] .history-data-table tbody tr:hover {
+  background: rgba(158, 224, 196, 0.06);
+}
+
+.history-data-table tr.is-deleted-row {
+  opacity: 0.72;
+}
+
+.history-data-table td.is-due {
+  color: #b42318;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .history-data-table td.is-due {
+  color: #fca5a5;
+}
+
+.hist-table-inv-link {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.hist-table-inv-link:hover {
+  text-decoration: underline;
+}
+
+.hist-table-cust-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 150px;
+}
+
+.hist-th-actions,
+.hist-td-actions {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .history-view-toggle {
+    margin-left: 0;
+  }
+}

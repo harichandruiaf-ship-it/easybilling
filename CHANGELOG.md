@@ -11,6 +11,27 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
+## [2.4.0] — 2026-12-27 *(Full-Width Data Layouts, Invoice Register Table View & Clear Receipt Labels)*
+
+**Added / Enhanced**
+- **Full-width available viewport layouts (`index.html`, `css/app.css`):**
+  - Expanded `.container-wide` across **Dashboard**, **Reports**, **Customers**, **Invoice Register**, and **Quick Orders** from `720–1200px` up to `min(1760px, 100%)` so data-heavy tables, multi-chart grids, and directories use the entire available screen cleanly.
+  - Upgraded **Customers Table** with a dedicated **Address** column and crisp full-width spacing; Customer Cards now arrange into a responsive multi-column grid on desktop (`≥900px`).
+- **Invoice Register `Cards | Table` toggle (`index.html`, `js/app.js`, `css/app.css`):**
+  - Added segmented **`Cards | Table`** toggle persisted in `localStorage` (`eb_history_view_mode`, defaulting to `Table` on desktop `≥960px` and `Cards` on mobile).
+  - Full-width organized invoice table displaying **Invoice #**, **Date**, **Customer / Ship-to**, **GSTIN pill**, **Method**, **Status badge**, **Total (₹)**, **Due (₹)** (`tabular-nums`), and **`Open ↗`**.
+- **Clearer payment-received terminology everywhere (`index.html`, `js/app.js`):**
+  - Renamed ambiguous `"Pay"` → **`Log receipt`** (Customers table), `"Record payment"` → **`Record receipt`** (Customers card & modal heading/confirmation), `"Pay full"` → **`Fill full due`** (payment modal quick-fill), and `"+ Inv"` → **`+ Invoice`**.
+
+**Changed**
+- Bumped `sw.js` `CACHE_NAME` to `easy-billing-v50`.
+- Synced app version to `2.4.0` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Modified: `CHANGELOG.md`, `css/app.css`, `index.html`, `js/app.js`, `js/app-version.js`, `package.json`, `sw.js`
+
+---
+
 ## [2.3.1] — 2026-12-27 *(Fix Popup Charts, Dark Select Patterns, Mobile ⓘ Sizing, Reports Filter Bar v2 & Real Original Live Invoice Preview)*
 
 **Fixed**

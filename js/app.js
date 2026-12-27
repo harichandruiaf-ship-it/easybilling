@@ -792,13 +792,39 @@ function wireCustomersSortControls() {
   syncCustomersSortUi();
 }
 
+function getHistoryViewMode() {
+  try {
+    const saved = localStorage.getItem("eb_history_view_mode");
+    if (saved === "cards" || saved === "table") return saved;
+  } catch (_) {}
+  return window.innerWidth >= 960 ? "table" : "cards";
+}
+
+function setHistoryViewMode(mode) {
+  const safe = mode === "cards" ? "cards" : "table";
+  try {
+    localStorage.setItem("eb_history_view_mode", safe);
+  } catch (_) {}
+  const wrap = document.getElementById("history-view-toggle");
+  wrap?.querySelectorAll("[data-hist-view]").forEach((btn) => {
+    const active = btn.getAttribute("data-hist-view") === safe;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+}
+
 function renderHistoryPage() {
   const listEl = document.getElementById("history-list");
+  const tableWrap = document.getElementById("history-table-wrap");
+  const tableBody = document.getElementById("history-table-tbody");
   const emptyEl = document.getElementById("history-empty");
   const countEl = document.getElementById("history-count");
   const pagEl = document.getElementById("history-pagination");
   if (!listEl || !emptyEl) return;
   listEl.innerHTML = "";
+  if (tableBody) tableBody.innerHTML = "";
+  const viewMode = getHistoryViewMode();
+  setHistoryViewMode(viewMode);
   const cacheTotal = historyCache?.length ?? 0;
   if (!historyCache) return;
   const criteria = readHistoryCriteria();
@@ -810,6 +836,8 @@ function renderHistoryPage() {
 
   if (!sorted.length) {
     emptyEl.hidden = false;
+    tableWrap?.classList.add("hidden");
+    listEl.classList.remove("hidden");
     emptyEl.innerHTML = cacheTotal
       ? 'No invoices match your filters. Use <strong>Clear all</strong> above or adjust search and filters.'
       : 'No invoices yet. <a href="#/create" class="text-link">Create your first invoice</a>.';
@@ -833,49 +861,86 @@ function renderHistoryPage() {
     }
   }
 
-  for (const row of pag.slice) {
-    const li = document.createElement("li");
-    if (row.isDeleted) {
-      const a = document.createElement("a");
-      a.href = `#/invoice-deleted/${encodeURIComponent(row.id)}`;
-      a.className = "history-inv-card history-inv-card--deleted";
-      const dateStr = formatInvoiceDate(row.date);
-      const delStr = row.deletedAt ? formatInvoiceDateTime(row.deletedAt) : "—";
-      const badge = historyPaymentStatusBadge(row.paymentStatus, row);
-      const tot = Number(row.total);
-      const totStr = Number.isFinite(tot) ? tot.toFixed(2) : "0.00";
-      const gstin = (row.buyerGstin || "").trim();
-      const sumLine = (row.itemsSummary || "").trim();
-      const extra = [
-        gstin ? `GSTIN ${gstin}` : "",
-        sumLine ? sumLine : "",
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      a.innerHTML = `<span class="history-inv-status ${badge.mod}" aria-label="Status: ${escapeHtml(badge.label)}">${escapeHtml(
-        badge.label
-      )}</span><span class="history-inv-main"><strong>${escapeHtml(row.invoiceNumber)}</strong> — ${escapeHtml(
-        row.customerName
-      )}${
-        row.consigneeName && String(row.consigneeName).trim() && row.consigneeName !== row.customerName
-          ? ` <span class="muted">(${escapeHtml(row.consigneeName)})</span>`
-          : ""
-      }</span><div class="meta"><span>Invoice date ${escapeHtml(dateStr)}</span><span>₹ ${totStr}</span></div><div class="history-inv-deleted-meta muted small">Deleted ${escapeHtml(
-        delStr
-      )}${extra ? ` · ${escapeHtml(extra)}` : ""}</div>`;
-      li.appendChild(a);
-    } else {
-      const a = document.createElement("a");
-      a.href = `#/invoice/${row.id}`;
-      a.classList.add("history-inv-card");
+  if (viewMode === "table" && tableWrap && tableBody) {
+    listEl.classList.add("hidden");
+    tableWrap.classList.remove("hidden");
+    for (const row of pag.slice) {
+      const tr = document.createElement("tr");
+      if (row.isDeleted) tr.classList.add("is-deleted-row");
       const dateStr = formatInvoiceDate(row.date);
       const badge = historyPaymentStatusBadge(row.paymentStatus, row);
-      const tot = Number(row.total);
-      const totStr = Number.isFinite(tot) ? tot.toFixed(2) : "0.00";
-      a.innerHTML = `<span class="history-inv-status ${badge.mod}" aria-label="Payment status: ${escapeHtml(badge.label)}">${escapeHtml(badge.label)}</span><span class="history-inv-main"><strong>${escapeHtml(row.invoiceNumber)}</strong> — ${escapeHtml(row.customerName)}</span><div class="meta"><span>${escapeHtml(dateStr)}</span><span>₹ ${totStr}</span></div>`;
-      li.appendChild(a);
+      const tot = round2(Number(row.total) || 0);
+      const paid = round2(Number(row.amountPaidOnInvoice) || 0);
+      const due = row.isDeleted || String(row.paymentStatus || "").toLowerCase() === "paid" ? 0 : Math.max(0, round2(tot - paid));
+      const gst = (row.buyerGstin || "").trim();
+      const methodRaw = String(row.paymentMethod || "").replace(/_/g, " ");
+      const methodLabel = methodRaw ? methodRaw.replace(/\b\w/g, (ch) => ch.toUpperCase()) : "—";
+      const href = row.isDeleted ? `#/invoice-deleted/${encodeURIComponent(row.id)}` : `#/invoice/${encodeURIComponent(row.id)}`;
+      tr.innerHTML = `
+        <td><a href="${href}" class="hist-table-inv-link tabular-nums"><strong>${escapeHtml(row.invoiceNumber || "—")}</strong></a></td>
+        <td class="tabular-nums hist-nowrap">${escapeHtml(dateStr)}</td>
+        <td>
+          <div class="hist-table-cust-cell">
+            <strong>${escapeHtml(row.customerName || "—")}</strong>
+            ${
+              row.consigneeName && String(row.consigneeName).trim() && row.consigneeName !== row.customerName
+                ? `<span class="muted small">Ship: ${escapeHtml(row.consigneeName)}</span>`
+                : ""
+            }
+          </div>
+        </td>
+        <td>${gst ? `<span class="cust-gstin-pill">${escapeHtml(gst)}</span>` : '<span class="muted small">—</span>'}</td>
+        <td class="hist-nowrap">${escapeHtml(methodLabel)}</td>
+        <td><span class="history-inv-status ${badge.mod}">${escapeHtml(badge.label)}</span></td>
+        <td class="num tabular-nums"><strong>₹ ${tot.toFixed(2)}</strong></td>
+        <td class="num tabular-nums ${due > 0 ? "is-due" : ""}">${row.isDeleted ? "—" : due > 0 ? `₹ ${due.toFixed(2)}` : "₹ 0.00"}</td>
+        <td class="hist-td-actions">
+          <a href="${href}" class="btn btn-secondary btn-small">Open ↗</a>
+        </td>`;
+      tableBody.appendChild(tr);
     }
-    listEl.appendChild(li);
+  } else {
+    tableWrap?.classList.add("hidden");
+    listEl.classList.remove("hidden");
+    for (const row of pag.slice) {
+      const li = document.createElement("li");
+      if (row.isDeleted) {
+        const a = document.createElement("a");
+        a.href = `#/invoice-deleted/${encodeURIComponent(row.id)}`;
+        a.className = "history-inv-card history-inv-card--deleted";
+        const dateStr = formatInvoiceDate(row.date);
+        const delStr = row.deletedAt ? formatInvoiceDateTime(row.deletedAt) : "—";
+        const badge = historyPaymentStatusBadge(row.paymentStatus, row);
+        const tot = Number(row.total);
+        const totStr = Number.isFinite(tot) ? tot.toFixed(2) : "0.00";
+        const gstin = (row.buyerGstin || "").trim();
+        const sumLine = (row.itemsSummary || "").trim();
+        const extra = [gstin ? `GSTIN ${gstin}` : "", sumLine ? sumLine : ""].filter(Boolean).join(" · ");
+        a.innerHTML = `<span class="history-inv-status ${badge.mod}" aria-label="Status: ${escapeHtml(badge.label)}">${escapeHtml(
+          badge.label
+        )}</span><span class="history-inv-main"><strong>${escapeHtml(row.invoiceNumber)}</strong> — ${escapeHtml(
+          row.customerName
+        )}${
+          row.consigneeName && String(row.consigneeName).trim() && row.consigneeName !== row.customerName
+            ? ` <span class="muted">(${escapeHtml(row.consigneeName)})</span>`
+            : ""
+        }</span><div class="meta"><span>Invoice date ${escapeHtml(dateStr)}</span><span>₹ ${totStr}</span></div><div class="history-inv-deleted-meta muted small">Deleted ${escapeHtml(
+          delStr
+        )}${extra ? ` · ${escapeHtml(extra)}` : ""}</div>`;
+        li.appendChild(a);
+      } else {
+        const a = document.createElement("a");
+        a.href = `#/invoice/${row.id}`;
+        a.classList.add("history-inv-card");
+        const dateStr = formatInvoiceDate(row.date);
+        const badge = historyPaymentStatusBadge(row.paymentStatus, row);
+        const tot = Number(row.total);
+        const totStr = Number.isFinite(tot) ? tot.toFixed(2) : "0.00";
+        a.innerHTML = `<span class="history-inv-status ${badge.mod}" aria-label="Payment status: ${escapeHtml(badge.label)}">${escapeHtml(badge.label)}</span><span class="history-inv-main"><strong>${escapeHtml(row.invoiceNumber)}</strong> — ${escapeHtml(row.customerName)}</span><div class="meta"><span>${escapeHtml(dateStr)}</span><span>₹ ${totStr}</span></div>`;
+        li.appendChild(a);
+      }
+      listEl.appendChild(li);
+    }
   }
 
   mountPaginationBar(pagEl, {
@@ -3050,10 +3115,10 @@ function setupCustomerPaymentModal() {
     }
 
     const okPay = await confirmAction(
-      `Record payment of ₹ ${amt.toFixed(2)} for this customer? Outstanding balances will be updated.`,
+      `Record receipt of ₹ ${amt.toFixed(2)} received from this customer? Outstanding balances will be updated.`,
       {
-        title: "Record payment?",
-        confirmLabel: "Record payment",
+        title: "Record receipt?",
+        confirmLabel: "Save receipt",
         cancelLabel: "Cancel",
       }
     );
@@ -3618,6 +3683,8 @@ function renderCustomersListFromCache() {
       const custBg = pickAvatarColor(row.id || custName);
       const ob = round2(Number(row.outstandingBalance) || 0);
       const gst = row.gstin ? `<span class="cust-gstin-pill">${escapeHtml(row.gstin)}</span>` : '<span class="muted small">—</span>';
+      const addr = String(row.address || "").trim();
+      const addrShort = addr ? escapeHtml(addr.slice(0, 52)) + (addr.length > 52 ? "…" : "") : '<span class="muted small">—</span>';
       tr.innerHTML = `
         <td>
           <div class="cust-table-name-cell">
@@ -3625,14 +3692,15 @@ function renderCustomersListFromCache() {
             <a href="#/create?customer=${encodeURIComponent(row.id)}" class="customer-name-link">${escapeHtml(custName)}</a>
           </div>
         </td>
-        <td class="tabular-nums">${escapeHtml(row.phone || "—")}</td>
+        <td class="cust-table-addr">${addrShort}</td>
+        <td class="tabular-nums hist-nowrap">${escapeHtml(row.phone || "—")}</td>
         <td>${gst}</td>
         <td class="num tabular-nums ${ob > 0 ? "is-due" : ob < 0 ? "is-adv" : ""}">₹ ${ob.toFixed(2)}</td>
         <td>
           <div class="cust-table-actions">
-            <a class="btn btn-secondary btn-small" href="#/create?customer=${encodeURIComponent(row.id)}" title="New invoice">+ Inv</a>
+            <a class="btn btn-secondary btn-small" href="#/create?customer=${encodeURIComponent(row.id)}" title="Create new GST invoice for this customer">+ Invoice</a>
             <button type="button" class="btn btn-secondary btn-small btn-show-customer-invoices" data-id="${escapeHtml(row.id)}" data-name="${escapeHtml(custName)}">Invoices</button>
-            <button type="button" class="btn btn-secondary btn-small btn-pay-customer" data-id="${escapeHtml(row.id)}">Pay</button>
+            <button type="button" class="btn btn-secondary btn-small btn-pay-customer" data-id="${escapeHtml(row.id)}" title="Record payment received from this customer">Log receipt</button>
             <button type="button" class="btn btn-secondary btn-small btn-edit-customer" data-id="${escapeHtml(row.id)}">Edit</button>
             <button type="button" class="btn btn-ghost btn-small btn-del-customer" data-id="${escapeHtml(row.id)}" aria-label="Delete customer">✕</button>
           </div>
@@ -3665,7 +3733,7 @@ function renderCustomersListFromCache() {
         <div class="btn-row customer-card-actions">
           <a class="btn btn-secondary btn-small" href="#/create?customer=${encodeURIComponent(row.id)}">Use in invoice</a>
           <button type="button" class="btn btn-secondary btn-small btn-show-customer-invoices" data-id="${escapeHtml(row.id)}" data-name="${escapeHtml(custName)}">Show invoices</button>
-          <button type="button" class="btn btn-secondary btn-small btn-pay-customer" data-id="${escapeHtml(row.id)}">Record payment</button>
+          <button type="button" class="btn btn-secondary btn-small btn-pay-customer" data-id="${escapeHtml(row.id)}" title="Record payment received from this customer">Record receipt</button>
           <button type="button" class="btn btn-secondary btn-small btn-edit-customer" data-id="${escapeHtml(row.id)}">Edit</button>
           <button type="button" class="btn btn-ghost btn-small btn-del-customer" data-id="${escapeHtml(row.id)}">Delete</button>
         </div>
@@ -5666,7 +5734,20 @@ function setupV23Enhancements() {
     });
   }
 
-  // 2) Payment modal Pay Full Balance quick-fill + live remaining preview
+  // 1b) Invoice Register Cards <-> Table toggle
+  const histViewToggle = document.getElementById("history-view-toggle");
+  if (histViewToggle && !histViewToggle.dataset.bound) {
+    histViewToggle.dataset.bound = "1";
+    setHistoryViewMode(getHistoryViewMode());
+    histViewToggle.addEventListener("click", (e) => {
+      const btn = e.target.closest?.("[data-hist-view]");
+      if (!btn) return;
+      setHistoryViewMode(btn.getAttribute("data-hist-view"));
+      if (historyCache) renderHistoryPage();
+    });
+  }
+
+  // 2) Payment modal Fill full due quick-fill + live remaining preview
   const payFullBtn = document.getElementById("btn-pay-full-balance");
   const payAmtInp = document.getElementById("pay-amount");
   const payPrevEl = document.getElementById("pay-remaining-preview");
@@ -5679,7 +5760,7 @@ function setupV23Enhancements() {
       return;
     }
     if (!entered) {
-      payPrevEl.textContent = due > 0 ? `Tap "Pay full" to auto-fill ₹ ${due.toFixed(2)}.` : "";
+      payPrevEl.textContent = due > 0 ? `Tap "Fill full due" to auto-fill ₹ ${due.toFixed(2)}.` : "";
       payPrevEl.classList.remove("is-settled");
       return;
     }
