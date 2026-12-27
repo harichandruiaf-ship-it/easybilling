@@ -2,12 +2,23 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#1a5f4a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="description" content="Easy Billing — GST invoices, customer directory, and billing dashboard." />
   <title>Easy Billing — GST invoices</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <script>
+    try {
+      var _t = localStorage.getItem("easybilling_theme");
+      if (_t === "dark" || (_t !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    } catch (_) {}
+  </script>
   <link rel="stylesheet" href="css/app.css" />
   <script type="importmap">
   {
@@ -24,6 +35,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
+  <a href="#app-main" class="skip-to-content">Skip to main content</a>
   <div class="app-sidebar-backdrop" id="app-sidebar-backdrop" hidden></div>
 
   <aside class="app-sidebar" id="app-sidebar" aria-label="Application">
@@ -188,6 +200,7 @@
             type="search"
             id="global-search-input"
             class="global-search-input"
+            role="combobox"
             placeholder="Search invoices, customers, quick orders, pages…"
             autocomplete="off"
             spellcheck="false"
@@ -204,6 +217,28 @@
             aria-label="Search results"
           ></div>
         </div>
+        <button
+          type="button"
+          class="btn btn-ghost theme-toggle-btn"
+          id="btn-theme-toggle"
+          aria-label="Toggle dark mode"
+          title="Toggle dark mode"
+        >
+          <svg class="theme-icon-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <svg class="theme-icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -219,7 +254,7 @@
     <!-- Login -->
     <section id="view-login" class="view login-view" hidden>
       <div class="login-split">
-        <div class="login-hero" aria-hidden="true">
+        <div class="login-hero">
           <div class="login-hero-brand">
             <img
               class="login-hero-mark"
@@ -472,9 +507,19 @@
                 <button type="submit" class="btn btn-primary login-submit-btn" id="btn-auth-submit">Sign in</button>
                 <label class="login-remember">
                   <input type="checkbox" id="auth-remember" />
-                  <span>Remember email</span>
+                  <span>Remember me</span>
                 </label>
               </div>
+              <div class="login-oauth-divider" role="separator"><span>or</span></div>
+              <button type="button" class="btn login-google-btn" id="btn-auth-google">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+                  <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                </svg>
+                <span>Continue with Google</span>
+              </button>
               <div class="login-forgot-wrap">
                 <button type="button" class="login-forgot-btn" id="auth-forgot-password">Forgot password?</button>
               </div>
@@ -1875,6 +1920,31 @@
     </div>
   </footer>
   </div>
+
+  <nav class="mobile-bottom-nav no-print hidden" id="mobile-bottom-nav" aria-label="Quick navigation">
+    <a href="#/dashboard" class="mobile-bottom-nav-item" data-nav-route="dashboard">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="#/history" class="mobile-bottom-nav-item" data-nav-route="history">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+      <span>Invoices</span>
+    </a>
+    <a href="#/create" class="mobile-bottom-nav-item mobile-bottom-nav-item--primary" data-nav-route="create" aria-label="New invoice">
+      <span class="mobile-bottom-nav-fab" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </span>
+      <span>New</span>
+    </a>
+    <a href="#/customers" class="mobile-bottom-nav-item" data-nav-route="customers">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      <span>Parties</span>
+    </a>
+    <button type="button" class="mobile-bottom-nav-item" id="btn-mobile-nav-more" aria-label="More navigation">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      <span>More</span>
+    </button>
+  </nav>
 
   <div id="app-loading-overlay" class="app-loading-overlay hidden" aria-hidden="true" role="status">
     <div class="app-loading-panel">

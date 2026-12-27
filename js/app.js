@@ -5,6 +5,9 @@ import {
   onUserChanged,
   signUpUser,
   signInUser,
+  signInWithGoogle,
+  completeGoogleRedirectIfAny,
+  mapAuthError,
   signOutUser,
   sendPasswordResetToEmail,
   loadUserSettings,
@@ -63,6 +66,7 @@ import {
   mountDashboard,
   closeDashboardDetail,
   closeDashboardQuickOrderModal,
+  clearDashboardCaches,
 } from "./dashboard.js";
 import { mountAboutPage, mountHelpPage } from "./docs-pages.js";
 import { setupGlobalSearch, setGlobalSearchVisible } from "./global-search.js";
@@ -398,10 +402,10 @@ function filterHistoryRows(rows, c) {
       const consignee = normLower(row.consigneeName || "");
       if (buyer !== target && consignee !== target) return false;
     }
-    const min = c.amountMin;
-    const max = c.amountMax;
-    if (min !== "" && min != null && Number.isFinite(Number(min)) && row.total < Number(min)) return false;
-    if (max !== "" && max != null && Number.isFinite(Number(max)) && row.total > Number(max)) return false;
+    const minStr = c.amountMin == null ? "" : String(c.amountMin).trim();
+    const maxStr = c.amountMax == null ? "" : String(c.amountMax).trim();
+    if (minStr !== "" && Number.isFinite(Number(minStr)) && row.total < Number(minStr)) return false;
+    if (maxStr !== "" && Number.isFinite(Number(maxStr)) && row.total > Number(maxStr)) return false;
     if (c.paymentStatus) {
       if (c.paymentStatus === "__deleted__") {
         if (!row.isDeleted) return false;
@@ -1428,7 +1432,28 @@ function setupAuthForm() {
       await sendPasswordResetToEmail(email);
       showToast("Check your inbox for a password reset link.");
     } catch (ex) {
-      showValidationToast(ex.message || "Could not send reset email.", { errEl: err });
+      showValidationToast(mapAuthError(ex), { errEl: err });
+    }
+  });
+
+  const googleBtn = document.getElementById("btn-auth-google");
+  googleBtn?.addEventListener("click", async () => {
+    err.textContent = "";
+    if (isConfigPlaceholder()) {
+      showValidationToast("Configure firebase-config.js with your Firebase keys first.", { errEl: err });
+      return;
+    }
+    googleBtn.disabled = true;
+    try {
+      const user = await signInWithGoogle({ remember: Boolean(rememberCb?.checked) });
+      if (user) {
+        showToast("Signed in with Google.");
+        window.location.hash = "#/dashboard";
+      }
+    } catch (ex) {
+      showValidationToast(mapAuthError(ex), { errEl: err });
+    } finally {
+      googleBtn.disabled = false;
     }
   });
 
@@ -1501,7 +1526,7 @@ function setupAuthForm() {
 
     try {
       if (authModeSignIn) {
-        await signInUser(email, password);
+        await signInUser(email, password, { remember: Boolean(rememberCb?.checked) });
         showToast("Signed in successfully.");
       } else {
         await signUpUser(email, password, {
@@ -1521,7 +1546,7 @@ function setupAuthForm() {
       }
       window.location.hash = "#/dashboard";
     } catch (ex) {
-      showValidationToast(ex.message || "Authentication failed.", { errEl: err });
+      showValidationToast(mapAuthError(ex), { errEl: err });
     }
   });
 }
@@ -1739,11 +1764,20 @@ function setupSettingsForm() {
     const sellerAddress = document.getElementById("set-address").value.trim();
     const sellerPhone = document.getElementById("set-phone").value.trim();
     const sellerGstin = document.getElementById("set-gstin").value.trim().toUpperCase();
+    const sellerPan = document.getElementById("set-pan").value.trim().toUpperCase();
     const cgst = parseFloat(document.getElementById("set-cgst-pct").value);
     const sgst = parseFloat(document.getElementById("set-sgst-pct").value);
 
     if (!sellerName || !sellerAddress || !sellerPhone) {
       showValidationToast("Fill business name, address, and phone.", { errEl });
+      return;
+    }
+    if (!isValidGstinOptional(sellerGstin)) {
+      showValidationToast("Enter a valid 15-character GSTIN (or leave blank).", { errEl });
+      return;
+    }
+    if (!isValidPanOptional(sellerPan)) {
+      showValidationToast("Enter a valid 10-character PAN (or leave blank).", { errEl });
       return;
     }
     if (Number.isNaN(cgst) || cgst < 0 || cgst > 100 || Number.isNaN(sgst) || sgst < 0 || sgst > 100) {
@@ -1771,14 +1805,13 @@ function setupSettingsForm() {
         () =>
           saveUserSettings(currentUser.uid, {
         sellerName,
-        sellerSubtitle: "",
         sellerAddress,
         sellerPhone,
         sellerGstin,
         sellerEmail: document.getElementById("set-email").value.trim(),
         sellerStateName: document.getElementById("set-state-name").value.trim(),
         sellerStateCode: document.getElementById("set-state-code").value.trim(),
-        sellerPan: document.getElementById("set-pan").value.trim().toUpperCase(),
+        sellerPan,
         sellerUdyam: document.getElementById("set-udyam").value.trim(),
         sellerContactExtra: document.getElementById("set-contact-extra").value.trim(),
         cgstPercent: cgst,
@@ -1953,16 +1986,16 @@ function setupInvoicePreviewModal() {
     btnGen.disabled = true;
     try {
       await withLoading(async () => {
+        const seller = await loadUserSettings(currentUser.uid);
+        if (!seller.sellerName || !seller.sellerAddress || !seller.sellerPhone) {
+          throw new Error("SELLER_INCOMPLETE");
+        }
+
         let customerId = (payload.selectedCustomerId || "").trim();
         if (!customerId) {
           customerId = await addCustomer(db, currentUser.uid, customerPayloadFromInvoice(payload));
         } else {
           await updateCustomer(db, customerId, customerPayloadFromInvoice(payload));
-        }
-
-        const seller = await loadUserSettings(currentUser.uid);
-        if (!seller.sellerName || !seller.sellerAddress || !seller.sellerPhone) {
-          throw new Error("SELLER_INCOMPLETE");
         }
 
         const full = mergeSellerIntoInvoicePayload(payload, seller);
@@ -3867,12 +3900,16 @@ function isSidebarOverlayMode() {
   return !isDesktopNavLayout() || !isSidebarPinned();
 }
 
-function closeAppSidebar() {
+function closeAppSidebar({ restoreFocus = true } = {}) {
+  const wasOpen = document.body.classList.contains("sidebar-open");
   document.body.classList.remove("sidebar-open");
   const backdrop = document.getElementById("app-sidebar-backdrop");
   const openBtn = document.getElementById("btn-sidebar-open");
   if (backdrop) backdrop.hidden = true;
-  if (openBtn) openBtn.setAttribute("aria-expanded", "false");
+  if (openBtn) {
+    openBtn.setAttribute("aria-expanded", "false");
+    if (wasOpen && restoreFocus) requestAnimationFrame(() => openBtn.focus());
+  }
   closeNavProfileDropdown();
 }
 
@@ -3880,25 +3917,78 @@ function openAppSidebar() {
   document.body.classList.add("sidebar-open");
   const backdrop = document.getElementById("app-sidebar-backdrop");
   const openBtn = document.getElementById("btn-sidebar-open");
+  const closeBtn = document.getElementById("btn-sidebar-close");
   if (backdrop) backdrop.hidden = false;
   if (openBtn) openBtn.setAttribute("aria-expanded", "true");
+  if (closeBtn) requestAnimationFrame(() => closeBtn.focus());
 }
 
 function setupAppSidebar() {
   syncSidebarPinUi();
   document.getElementById("btn-sidebar-open")?.addEventListener("click", () => openAppSidebar());
   document.getElementById("btn-sidebar-close")?.addEventListener("click", () => closeAppSidebar());
+  document.getElementById("btn-mobile-nav-more")?.addEventListener("click", () => openAppSidebar());
   document.getElementById("app-sidebar-backdrop")?.addEventListener("click", () => closeAppSidebar());
   document.getElementById("btn-sidebar-pin")?.addEventListener("click", () => {
     setSidebarPinned(!isSidebarPinned());
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 260);
   });
   document.getElementById("nav-main")?.addEventListener("click", (e) => {
     const link = e.target.closest?.("a.nav-link");
-    if (link && isSidebarOverlayMode()) closeAppSidebar();
+    if (link && isSidebarOverlayMode()) closeAppSidebar({ restoreFocus: false });
   });
   window.addEventListener("resize", () => {
     syncSidebarPinUi();
-    if (isDesktopNavLayout() && isSidebarPinned()) closeAppSidebar();
+    if (isDesktopNavLayout() && isSidebarPinned()) closeAppSidebar({ restoreFocus: false });
+  });
+}
+
+function setupThemeToggle() {
+  const btn = document.getElementById("btn-theme-toggle");
+  if (!btn) return;
+  const syncLabel = () => {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    btn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+    btn.setAttribute("aria-pressed", isDark ? "true" : "false");
+    btn.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+  };
+  syncLabel();
+  btn.addEventListener("click", () => {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const next = isDark ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem("easybilling_theme", next);
+    } catch (_) {
+      /* ignore */
+    }
+    syncLabel();
+  });
+}
+
+function setupKeyboardShortcuts() {
+  document.addEventListener("keydown", (e) => {
+    if (!currentUser) return;
+    const tag = String(e.target?.tagName || "").toLowerCase();
+    const isTyping = tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable;
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "n" && !isTyping) {
+      e.preventDefault();
+      window.location.hash = "#/create";
+    }
+  });
+}
+
+function syncMobileBottomNav(user) {
+  const bar = document.getElementById("mobile-bottom-nav");
+  if (!bar) return;
+  bar.classList.toggle("hidden", !user);
+  if (!user) return;
+  const { route: r } = parseHash();
+  bar.querySelectorAll("[data-nav-route]").forEach((el) => {
+    const active = el.getAttribute("data-nav-route") === r;
+    el.classList.toggle("is-active", active);
+    if (active) el.setAttribute("aria-current", "page");
+    else el.removeAttribute("aria-current");
   });
 }
 
@@ -4201,10 +4291,10 @@ async function downloadHistoryFilteredZip() {
     showToast("No invoices loaded. Refresh the page or open History again.", { type: "error" });
     return;
   }
-  const filtered = filterHistoryRows(historyCache, readHistoryCriteria());
+  const filtered = filterHistoryRows(historyCache, readHistoryCriteria()).filter((r) => !r.isDeleted);
   const sorted = sortHistoryFilteredRows(filtered);
   if (!sorted.length) {
-    showToast("No invoices match the current filters.", { type: "error" });
+    showToast("No active invoices match the current filters.", { type: "error" });
     return;
   }
   const rows = sorted.slice(0, BULK_HISTORY_PDF_MAX);
@@ -4281,7 +4371,7 @@ async function downloadHistoryFilteredZip() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast(`Downloaded ${added} invoice PDF${added === 1 ? "" : "s"} in one ZIP.`);
   } catch (e) {
     showToast(e.message || "Could not create ZIP.", { type: "error" });
@@ -4515,7 +4605,7 @@ async function renderInvoicePage(id) {
         document.body.appendChild(a);
         a.click();
         a.remove();
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       }, "Generating PDF…");
       showToast("PDF generated successfully.");
     } catch (e) {
@@ -4661,7 +4751,7 @@ async function renderDeletedInvoicePage(archiveId) {
         document.body.appendChild(a);
         a.click();
         a.remove();
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       }, "Generating PDF…");
       showToast("PDF generated successfully.");
     } catch (e) {
@@ -4950,14 +5040,40 @@ function registerServiceWorker() {
   }
 }
 
-window.addEventListener("hashchange", () => route());
+window.addEventListener("hashchange", () => {
+  syncMobileBottomNav(currentUser);
+  route();
+});
+
+function clearAllUserCaches() {
+  historyCache = null;
+  customersPageCache = null;
+  customerInvoicesByCustomerIdCache = new Map();
+  quickOrdersOpenCache = [];
+  custInvModalRows = [];
+  custInvModalPageIndex = 0;
+  payTxModalList = [];
+  payTxModalPageIndex = 0;
+  pendingInvoicePayload = null;
+  editingInvoiceId = null;
+  editingInvoiceSnapshot = null;
+  settingsSnapshot = null;
+  if (globalSearchApi) globalSearchApi.invalidate();
+  clearDashboardCaches();
+  if (reportsModule && typeof reportsModule.clearReportsCaches === "function") {
+    reportsModule.clearReportsCaches();
+  }
+}
+
+let initialAuthResolved = false;
 
 onUserChanged((user) => {
+  initialAuthResolved = true;
   currentUser = user;
   if (bootEl) bootEl.classList.add("hidden");
 
   if (!user) {
-    historyCache = null;
+    clearAllUserCaches();
     setBrandBusinessName("", { persist: true });
     window.location.hash = "#/login";
   } else {
@@ -4972,10 +5088,18 @@ onUserChanged((user) => {
         /* ignore; settings page will surface any permission error */
       });
   }
+  syncMobileBottomNav(user);
   route();
 });
 
+completeGoogleRedirectIfAny().catch((ex) => {
+  const errEl = document.getElementById("auth-error");
+  if (errEl) showValidationToast(mapAuthError(ex), { errEl });
+});
+
 setupAuthForm();
+setupThemeToggle();
+setupKeyboardShortcuts();
 setupAppSidebar();
 setupLoginHeroCarousel();
 setupSettingsForm();
@@ -5004,6 +5128,6 @@ registerServiceWorker();
 
 if (isConfigPlaceholder() && bootEl) {
   bootEl.textContent = "Set your Firebase keys in firebase-config.js, then refresh.";
+} else if (!initialAuthResolved) {
+  /* wait for Firebase onUserChanged before routing to avoid duplicate startup renders */
 }
-
-route();

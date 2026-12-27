@@ -2,6 +2,13 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  GoogleAuthProvider,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
   signOut,
   onAuthStateChanged,
   sendPasswordResetEmail,
@@ -29,15 +36,84 @@ export function getDb() {
   return db;
 }
 
+export function mapAuthError(err) {
+  const code = String(err?.code || "");
+  const map = {
+    "auth/invalid-credential": "Incorrect email or password.",
+    "auth/wrong-password": "Incorrect email or password.",
+    "auth/user-not-found": "No account found with that email.",
+    "auth/invalid-email": "Enter a valid email address.",
+    "auth/email-already-in-use": "An account with that email already exists.",
+    "auth/weak-password": "Password must be at least 6 characters.",
+    "auth/too-many-requests": "Too many attempts. Please wait a moment and try again.",
+    "auth/network-request-failed": "Network error. Check your internet connection.",
+    "auth/user-disabled": "This account has been disabled. Contact support.",
+    "auth/popup-closed-by-user": "Sign-in popup was closed before completing.",
+    "auth/cancelled-popup-request": "Sign-in was cancelled. Try again.",
+    "auth/account-exists-with-different-credential":
+      "An account already exists with this email using a different sign-in method.",
+    "auth/operation-not-allowed": "This sign-in method is not enabled in Firebase Console yet.",
+    "auth/unauthorized-domain":
+      "This domain is not authorized for sign-in. Add it in Firebase Console → Authentication → Settings → Authorized domains.",
+  };
+  return map[code] || (err?.message ? String(err.message) : "Authentication failed.");
+}
+
+export async function setAuthRememberPersistence(remember) {
+  if (!auth) return;
+  await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
+}
+
 export async function signUpUser(email, password, profile = {}) {
   const cred = await createUserWithEmailAndPassword(auth, email, password);
   await ensureUserDoc(cred.user.uid, cred.user.email, profile);
   return cred.user;
 }
 
-export async function signInUser(email, password) {
+export async function signInUser(email, password, { remember = true } = {}) {
+  await setAuthRememberPersistence(remember);
   const cred = await signInWithEmailAndPassword(auth, email, password);
   return cred.user;
+}
+
+function buildGoogleProvider() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  return provider;
+}
+
+export async function signInWithGoogle({ remember = true } = {}) {
+  await setAuthRememberPersistence(remember);
+  const provider = buildGoogleProvider();
+  try {
+    const cred = await signInWithPopup(auth, provider);
+    if (cred?.user) {
+      await ensureUserDoc(cred.user.uid, cred.user.email || "", {
+        fullName: cred.user.displayName || "",
+        sellerEmail: cred.user.email || "",
+      });
+    }
+    return cred.user;
+  } catch (err) {
+    if (err?.code === "auth/popup-blocked") {
+      await signInWithRedirect(auth, provider);
+      return null;
+    }
+    throw err;
+  }
+}
+
+export async function completeGoogleRedirectIfAny() {
+  if (!auth) return null;
+  const cred = await getRedirectResult(auth);
+  if (cred?.user) {
+    await ensureUserDoc(cred.user.uid, cred.user.email || "", {
+      fullName: cred.user.displayName || "",
+      sellerEmail: cred.user.email || "",
+    });
+    return cred.user;
+  }
+  return null;
 }
 
 export function signOutUser() {
@@ -159,31 +235,32 @@ export async function loadUserSettings(uid) {
 
 export async function saveUserSettings(uid, settings) {
   const ref = doc(db, "users", uid);
-  await setDoc(
-    ref,
-    {
-      sellerName: settings.sellerName,
-      sellerSubtitle: settings.sellerSubtitle || "",
-      sellerAddress: settings.sellerAddress,
-      sellerPhone: settings.sellerPhone,
-      sellerGstin: settings.sellerGstin || "",
-      sellerEmail: settings.sellerEmail || "",
-      sellerStateName: settings.sellerStateName || "",
-      sellerStateCode: settings.sellerStateCode || "",
-      sellerPan: settings.sellerPan || "",
-      sellerUdyam: settings.sellerUdyam || "",
-      sellerContactExtra: settings.sellerContactExtra || "",
-      bankName: settings.bankName || "",
-      bankBranch: settings.bankBranch || "",
-      accountHolderName: settings.accountHolderName || "",
-      bankAccount: settings.bankAccount || "",
-      bankIfsc: settings.bankIfsc || "",
-      cgstPercent: Number(settings.cgstPercent) || 0,
-      sgstPercent: Number(settings.sgstPercent) || 0,
-      invoiceTerms: settings.invoiceTerms || "",
-      jurisdictionFooter: settings.jurisdictionFooter || "",
-      updatedAt: serverTimestamp(),
-    },
-    { merge: true }
-  );
+  const cgst = Math.min(100, Math.max(0, Number(settings.cgstPercent) || 0));
+  const sgst = Math.min(100, Math.max(0, Number(settings.sgstPercent) || 0));
+  const payload = {
+    sellerName: settings.sellerName,
+    sellerAddress: settings.sellerAddress,
+    sellerPhone: settings.sellerPhone,
+    sellerGstin: settings.sellerGstin || "",
+    sellerEmail: settings.sellerEmail || "",
+    sellerStateName: settings.sellerStateName || "",
+    sellerStateCode: settings.sellerStateCode || "",
+    sellerPan: settings.sellerPan || "",
+    sellerUdyam: settings.sellerUdyam || "",
+    sellerContactExtra: settings.sellerContactExtra || "",
+    bankName: settings.bankName || "",
+    bankBranch: settings.bankBranch || "",
+    accountHolderName: settings.accountHolderName || "",
+    bankAccount: settings.bankAccount || "",
+    bankIfsc: settings.bankIfsc || "",
+    cgstPercent: cgst,
+    sgstPercent: sgst,
+    invoiceTerms: settings.invoiceTerms || "",
+    jurisdictionFooter: settings.jurisdictionFooter || "",
+    updatedAt: serverTimestamp(),
+  };
+  if (typeof settings.sellerSubtitle === "string") {
+    payload.sellerSubtitle = settings.sellerSubtitle;
+  }
+  await setDoc(ref, payload, { merge: true });
 }

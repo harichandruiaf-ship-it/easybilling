@@ -1,9 +1,10 @@
-const CACHE_NAME = "easy-billing-v35";
+const CACHE_NAME = "easy-billing-v37";
 const ASSETS = [
   "./index.html",
   "./manifest.json",
   "./css/app.css",
   "./firebase-config.js",
+  "./assets/stamp.svg",
   "./js/vendor/jspdf.umd.min.js",
   "./js/app.js",
   "./js/app-version.js",
@@ -13,6 +14,7 @@ const ASSETS = [
   "./js/invoices.js",
   "./js/invoice-math.js",
   "./js/payments.js",
+  "./js/payment-fifo.js",
   "./js/pagination.js",
   "./js/quick-orders.js",
   "./js/dashboard.js",
@@ -81,8 +83,8 @@ self.addEventListener("fetch", (event) => {
                 "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Server stopped</title></head>",
                 "<body style=\"font-family:system-ui;padding:2rem;max-width:36rem\">",
                 "<h1>Local server is not running</h1>",
-                "<p>Double-click <strong>START.bat</strong> in the Easy Billing folder, then refresh.</p>",
-                "<p><small>STOP.bat only stops the small web server on your PC. Sign-in and data use Firebase (internet), not localhost.</small></p>",
+                "<p>Run <strong>npm run dev</strong> (or <strong>START.sh</strong> / <strong>START.bat</strong>) in the Easy Billing folder, then refresh.</p>",
+                "<p><small>Stopping the local server only stops localhost. Sign-in and data use Firebase (internet).</small></p>",
                 "</body></html>",
               ].join(""),
               { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
@@ -92,6 +94,27 @@ self.addEventListener("fetch", (event) => {
       return;
     }
 
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok && res.type === "basic") {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Network-first for HTML navigations and firebase-config.js so deployments take effect immediately
+  const isNetworkFirst =
+    request.mode === "navigate" ||
+    request.destination === "document" ||
+    url.pathname.endsWith("/firebase-config.js");
+
+  if (isNetworkFirst) {
     event.respondWith(
       fetch(request)
         .then((res) => {

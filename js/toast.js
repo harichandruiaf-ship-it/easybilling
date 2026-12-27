@@ -19,6 +19,10 @@ export function showToast(message, options = {}) {
 
   const el = document.createElement("div");
   el.className = `toast toast--${type}`;
+  if (type === "error") {
+    el.setAttribute("role", "alert");
+    el.setAttribute("aria-live", "assertive");
+  }
   el.textContent = message;
   root.appendChild(el);
 

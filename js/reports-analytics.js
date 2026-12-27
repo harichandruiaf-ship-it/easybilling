@@ -204,8 +204,9 @@ function localDateKey(d) {
  * @param {Array<object>} filteredInvoices
  * @param {Array<object>} customers - for outstanding (optional; all-time from customer docs)
  * @param {{ start: Date, end: Date }} range
+ * @param {{ customerId?: string } | null} [filters]
  */
-export function computeReportAnalytics(filteredInvoices, customers, range) {
+export function computeReportAnalytics(filteredInvoices, customers, range, filters = null) {
   const { start, end } = range || {};
   if (
     !start ||
@@ -224,11 +225,12 @@ export function computeReportAnalytics(filteredInvoices, customers, range) {
         outstanding: 0,
         totalCgst: 0,
         totalSgst: 0,
+        totalIgst: 0,
         taxTotal: 0,
       },
       paymentCount: { paid: 0, unpaid: 0, partial: 0 },
       paymentAmount: { paid: 0, unpaid: 0, partial: 0 },
-      taxSplit: { cgst: 0, sgst: 0 },
+      taxSplit: { cgst: 0, sgst: 0, igst: 0 },
       series: { labels: [], revenue: [], bucketMode: "day" },
       topCustomers: [],
       paymentMethods: [],
@@ -296,7 +298,9 @@ export function computeReportAnalytics(filteredInvoices, customers, range) {
   }
 
   let outstandingFromCustomers = 0;
+  const filterCustId = String(filters?.customerId || "").trim();
   for (const c of customers || []) {
+    if (filterCustId && c.id !== filterCustId) continue;
     outstandingFromCustomers += round2(Number(c.outstandingBalance) || 0);
   }
 
@@ -334,7 +338,9 @@ export function computeReportAnalytics(filteredInvoices, customers, range) {
     let m = start.getMonth();
     const endY = end.getFullYear();
     const endM = end.getMonth();
-    while (y < endY || (y === endY && m <= endM)) {
+    let buckets = 0;
+    const MAX_MONTH_BUCKETS = 120;
+    while ((y < endY || (y === endY && m <= endM)) && buckets < MAX_MONTH_BUCKETS) {
       const key = `${y}-${String(m + 1).padStart(2, "0")}`;
       const d = new Date(y, m, 1);
       seriesLabels.push(d.toLocaleDateString("en-IN", { month: "short", year: "2-digit" }));
@@ -344,6 +350,7 @@ export function computeReportAnalytics(filteredInvoices, customers, range) {
         m = 0;
         y += 1;
       }
+      buckets += 1;
     }
   }
 

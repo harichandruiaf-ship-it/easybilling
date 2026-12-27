@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev-server.mjs",
-    "test": "node --test tests/invoice-math.test.mjs",
+    "test": "node --test tests/*.test.mjs",
     "docs:pdf": "node scripts/build-docs-pdf.mjs"
   },
   "devDependencies": {

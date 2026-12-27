@@ -40,3 +40,35 @@ test("computeTotalsInterState: IGST rate is sum of component percents", () => {
   assert.equal(t.sgst, 0);
   assert.equal(t.subtotal + t.igst, t.total);
 });
+
+test("round2 is symmetric on negative numbers", () => {
+  assert.equal(round2(-1.005), -1.01);
+  assert.equal(round2(1.005), 1.01);
+  assert.equal(round2(Number.NaN), 0);
+  assert.equal(round2(Number.POSITIVE_INFINITY), 0);
+});
+
+test("computeTotals keeps paise precision and adds roundOff line", () => {
+  const t = computeTotals(100.49, 2.5, 2.5);
+  assert.equal(t.subtotal, 100.49);
+  assert.equal(t.cgst, 2.51);
+  assert.equal(t.sgst, 2.51);
+  assert.equal(t.rawTotal, 105.51);
+  assert.equal(t.total, 106);
+  assert.equal(t.roundOff, 0.49);
+  assert.equal(round2(t.rawTotal + t.roundOff), t.total);
+});
+
+test("computeTotals intra and inter agree on small taxable value (11 @ 5%)", () => {
+  const intra = computeTotals(11, 2.5, 2.5);
+  const inter = computeTotalsInterState(11, 2.5, 2.5);
+  assert.equal(intra.total, 12);
+  assert.equal(inter.total, 12);
+  assert.equal(round2(intra.rawTotal + intra.roundOff), intra.total);
+  assert.equal(round2(inter.rawTotal + inter.roundOff), inter.total);
+});
+
+test("computeTotalsInterState avoids float drift in igstPercent", () => {
+  const t = computeTotalsInterState(100, 0.1, 0.2);
+  assert.equal(t.igstPercent, 0.3);
+});

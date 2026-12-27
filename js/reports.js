@@ -76,7 +76,10 @@ function localYmd(d) {
 }
 
 function csvEscape(v) {
-  const s = String(v ?? "");
+  let s = String(v ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
   if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }
@@ -188,12 +191,15 @@ function wireFiltersOnce() {
     syncCustomRangeVisibility();
   });
 
-  document.getElementById("report-account-period")?.addEventListener("change", () => {
+  const refreshOnFilter = () => {
     runRefreshFromCache().catch((ex) => {
-      console.error("[reports fy filter]", ex);
+      console.error("[reports filter]", ex);
       showToast(ex?.message || "Could not refresh report.", { type: "error" });
     });
-  });
+  };
+  document.getElementById("report-account-period")?.addEventListener("change", refreshOnFilter);
+  document.getElementById("report-customer")?.addEventListener("change", refreshOnFilter);
+  document.getElementById("report-payment-status")?.addEventListener("change", refreshOnFilter);
 
   gen?.addEventListener("click", () => {
     runRefreshFromCache().catch((ex) => {
@@ -257,7 +263,7 @@ async function renderReportBody(invoices, customers, settings) {
 
   let a;
   try {
-    a = computeReportAnalytics(filtered, customers, range);
+    a = computeReportAnalytics(filtered, customers, range, f);
   } catch (aggEx) {
     console.error("[computeReportAnalytics]", aggEx);
     root.innerHTML = `<div class="card report-error"><p class="muted">Could not compute report totals. Try a different period.</p></div>`;
@@ -658,7 +664,7 @@ function pdfAscii(s) {
 function truncatePdfCell(s, maxChars) {
   const t = pdfAscii(String(s ?? "").trim());
   if (t.length <= maxChars) return t;
-  return `${t.slice(0, Math.max(0, maxChars - 1))}…`;
+  return `${t.slice(0, Math.max(0, maxChars - 3))}...`;
 }
 
 /** jsPDF UMD sets `window.jspdf.jsPDF` (vendored in js/vendor). */
@@ -877,7 +883,7 @@ function downloadReportPdf() {
         }
         const inv = truncatePdfCell(r.invoiceNumber || r.id || "—", 14);
         const dt = truncatePdfCell(formatInvoiceDate(r.date), 12);
-        const cust = truncatePdfCell((r.customerName || "").trim() || "—", 34);
+        const cust = truncatePdfCell((r.customerName || "").trim() || "—", 28);
         const amt = fmtPdfInr(Number(r.total) || 0);
         const st = truncatePdfCell(String(r.paymentStatus || "—"), 12);
 
@@ -961,13 +967,14 @@ function downloadReportCsv() {
     ].map(csvEscape);
     lines.push(line.join(","));
   }
-  const blob = new Blob([lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob([`\uFEFF${lines.join("\r\n")}`], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   const fn = `report-${localYmd(lastExportState.range.start)}--${localYmd(lastExportState.range.end)}.csv`;
-  a.href = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(blob);
+  a.href = url;
   a.download = fn;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast("CSV downloaded.", { type: "success" });
 }
 
@@ -1026,6 +1033,14 @@ export async function mountReports(db, uid) {
     )}</p><p class="small muted">Try another date range or refresh the page.</p></div>`;
     showToast("Could not render report.", { type: "error" });
   }
+}
+
+export function clearReportsCaches() {
+  destroyReportCharts();
+  cacheInvoices = null;
+  cacheCustomers = null;
+  cacheSettings = null;
+  lastExportState = null;
 }
 
 export function teardownReports() {

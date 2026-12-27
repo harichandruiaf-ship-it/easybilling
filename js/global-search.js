@@ -255,7 +255,7 @@ export function setupGlobalSearch(opts) {
     }
     const rows = items
       .map((item, i) => {
-        return `<button type="button" class="global-search-item${i === 0 ? " is-active" : ""}" role="option" data-index="${i}" id="global-search-opt-${i}">
+        return `<button type="button" class="global-search-item${i === 0 ? " is-active" : ""}" role="option" aria-selected="${i === 0 ? "true" : "false"}" data-index="${i}" id="global-search-opt-${i}">
           <span class="global-search-item-type">${esc(typeLabel(item.type))}</span>
           <span class="global-search-item-body">
             <span class="global-search-item-label">${esc(item.label)}</span>
@@ -265,6 +265,11 @@ export function setupGlobalSearch(opts) {
       })
       .join("");
     panel.innerHTML = `${statusHtml || ""}${rows}`;
+    if (items.length) {
+      input.setAttribute("aria-activedescendant", "global-search-opt-0");
+    } else {
+      input.removeAttribute("aria-activedescendant");
+    }
     openPanel();
     panel.querySelectorAll(".global-search-item").forEach((btn) => {
       btn.addEventListener("mousedown", (e) => e.preventDefault());
@@ -279,8 +284,11 @@ export function setupGlobalSearch(opts) {
     if (!currentItems.length) return;
     activeIndex = ((idx % currentItems.length) + currentItems.length) % currentItems.length;
     panel.querySelectorAll(".global-search-item").forEach((el, i) => {
-      el.classList.toggle("is-active", i === activeIndex);
+      const selected = i === activeIndex;
+      el.classList.toggle("is-active", selected);
+      el.setAttribute("aria-selected", selected ? "true" : "false");
     });
+    input.setAttribute("aria-activedescendant", `global-search-opt-${activeIndex}`);
     panel.querySelector(`.global-search-item[data-index="${activeIndex}"]`)?.scrollIntoView({ block: "nearest" });
   }
 

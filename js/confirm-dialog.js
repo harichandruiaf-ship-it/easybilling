@@ -28,13 +28,19 @@ export function confirmAction(message, options = {}) {
   okBtn.classList.toggle("btn-primary", !danger);
 
   return new Promise((resolve) => {
+    const prevFocus = document.activeElement;
+    document.body.classList.add("modal-open");
     const finish = (result) => {
       modal.classList.add("hidden");
       modal.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("modal-open");
       document.removeEventListener("keydown", onKey, true);
       okBtn.removeEventListener("click", onOk);
       cancelBtn.removeEventListener("click", onCancel);
       backdrop?.removeEventListener("click", onCancel);
+      if (prevFocus && typeof prevFocus.focus === "function") {
+        requestAnimationFrame(() => prevFocus.focus());
+      }
       resolve(result);
     };
     const onOk = () => finish(true);
@@ -44,9 +50,23 @@ export function confirmAction(message, options = {}) {
         e.preventDefault();
         e.stopPropagation();
         finish(false);
-      } else if (e.key === "Enter") {
+      } else if (e.key === "Tab") {
+        const focusable = [cancelBtn, okBtn];
+        const idx = focusable.indexOf(document.activeElement);
         e.preventDefault();
-        finish(true);
+        if (e.shiftKey) {
+          focusable[idx <= 0 ? focusable.length - 1 : idx - 1].focus();
+        } else {
+          focusable[(idx + 1) % focusable.length].focus();
+        }
+      } else if (e.key === "Enter") {
+        if (document.activeElement === cancelBtn) {
+          e.preventDefault();
+          finish(false);
+        } else if (document.activeElement !== okBtn) {
+          e.preventDefault();
+          finish(true);
+        }
       }
     };
     const backdrop = document.getElementById("app-confirm-backdrop");

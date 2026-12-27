@@ -2,47 +2,87 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Seller profile + invoice counter: only the signed-in user may access their own docs
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwnerResource() {
+      return isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    function isOwnerCreate() {
+      return isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().size() <= 80;
+    }
+
+    function isOwnerUpdateImmutableUser() {
+      return isOwnerResource()
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.keys().size() <= 80;
+    }
+
+    // Seller profile + invoice counters: only the signed-in user may access their own docs
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow create, update: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().size() <= 60;
+      allow delete: if false;
 
       match /meta/{docId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+        allow read: if isSignedIn() && request.auth.uid == userId;
+        allow create, update: if isSignedIn()
+          && request.auth.uid == userId
+          && request.resource.data.keys().size() <= 20;
+        allow delete: if false;
       }
     }
 
     match /invoices/{invoiceId} {
-      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow read: if isOwnerResource();
+      allow create: if isOwnerCreate()
+        && request.resource.data.total is number
+        && request.resource.data.total >= 0;
+      allow update: if isOwnerUpdateImmutableUser()
+        && request.resource.data.total is number
+        && request.resource.data.total >= 0;
+      allow delete: if isOwnerResource();
     }
 
     match /customers/{customerId} {
-      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow read: if isOwnerResource();
+      allow create: if isOwnerCreate();
+      allow update: if isOwnerUpdateImmutableUser();
+      allow delete: if isOwnerResource();
     }
 
-    // Owner may delete own rows (needed for dev account reset). Tighten for production if you disallow ledger deletion.
+    // Ledger entries: owner may update status for payment revoke/edit, but cannot hard-delete rows
     match /moneyTransactions/{transactionId} {
-      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow read: if isOwnerResource();
+      allow create: if isOwnerCreate();
+      allow update: if isOwnerUpdateImmutableUser();
+      allow delete: if false;
     }
 
     match /quickOrders/{orderId} {
-      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow read: if isOwnerResource();
+      allow create: if isOwnerCreate();
+      allow update: if isOwnerUpdateImmutableUser();
+      allow delete: if isOwnerResource();
     }
 
-    // Archive when an invoice is deleted; owner may delete for dev account reset
+    // Immutable archive written when an invoice is deleted
     match /deletedInvoices/{docId} {
-      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow read: if isOwnerResource();
+      allow create: if isOwnerCreate();
       allow update: if false;
-      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // Explicit catch-all deny
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

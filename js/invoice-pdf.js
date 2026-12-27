@@ -385,14 +385,15 @@ function buildBuyerTermsOnlyFlat(inv) {
 function buildGoodsTbodyHtml(inv) {
   const items = inv.items || [];
   let totalQty = 0;
-  let perUnit = "Kgs";
+  const distinctUnits = new Set();
 
   const itemRows = items.length
     ? items
         .map((it, i) => {
           const qty = Number(it.quantity) || 0;
-          totalQty += qty;
-          if (nz(it.per)) perUnit = String(it.per).trim();
+          totalQty = round2(totalQty + qty);
+          const u = nz(it.per) ? String(it.per).trim() : "Kgs";
+          distinctUnits.add(u.toLowerCase());
           return `<tr class="inv-item-line">
   <td class="c-num inv-cell-c">${i + 1}</td>
   <td class="c-desc">
@@ -401,14 +402,18 @@ function buildGoodsTbodyHtml(inv) {
   <td class="c-hsn inv-cell-c">${escapeHtml(it.hsn || EMPTY_FIELD)}</td>
   <td class="num inv-cell-c"><strong>${escapeHtml(String(it.quantity))}</strong></td>
   <td class="num inv-cell-c">${formatMoney(it.rate)}</td>
-  <td class="c-per inv-cell-c">${escapeHtml(it.per || "Kgs")}</td>
+  <td class="c-per inv-cell-c">${escapeHtml(u)}</td>
   <td class="num"><strong>${formatMoney(it.amount)}</strong></td>
 </tr>`;
         })
         .join("")
     : `<tr class="inv-item-line inv-item-empty"><td colspan="7" class="num">${EMPTY_FIELD}</td></tr>`;
 
-  const qtyLabel = `${totalQty} ${perUnit}`.trim();
+  let qtyLabel = "—";
+  if (items.length && distinctUnits.size === 1) {
+    const unitDisplay = nz(items[0].per) ? String(items[0].per).trim() : "Kgs";
+    qtyLabel = `${totalQty} ${unitDisplay}`.trim();
+  }
   const wordsRaw = safeAmountToWords(inv.total);
   const wordsDisplay = wordsRaw ? `INR ${wordsRaw.toUpperCase()}` : EMPTY_FIELD;
 
@@ -436,12 +441,11 @@ function buildGoodsTbodyHtml(inv) {
   const rates = pct(inv);
   let sumAmounts = 0;
   for (const it of items) {
-    sumAmounts += Number(it.amount) || 0;
+    sumAmounts = round2(sumAmounts + (Number(it.amount) || 0));
   }
-  sumAmounts = roundOffRupee(round2(sumAmounts));
   const taxableSum =
     typeof inv.subtotal === "number" && !Number.isNaN(inv.subtotal)
-      ? roundOffRupee(round2(inv.subtotal))
+      ? round2(inv.subtotal)
       : sumAmounts;
   const spacerRow =
     items.length > 0
@@ -449,14 +453,16 @@ function buildGoodsTbodyHtml(inv) {
       : "";
 
   let goodsTaxRows = "";
+  let totalTax = 0;
   if (items.length > 0) {
     if (rates.kind === "inter") {
       const igstAll =
         typeof inv.igst === "number" && !Number.isNaN(inv.igst)
-          ? roundOffRupee(round2(inv.igst))
+          ? round2(inv.igst)
           : rates.igst != null && rates.igst > 0
-            ? roundOffRupee(round2(taxableSum * (rates.igst / 100)))
+            ? round2(taxableSum * (rates.igst / 100))
             : 0;
+      totalTax = igstAll;
       const igstPctLabel = rates.igst == null ? "—" : `${rates.igst}%`;
       goodsTaxRows = `<tr class="inv-goods-tax-agg">
   <td class="inv-goods-filler">${EMPTY_FIELD}</td>
@@ -470,12 +476,13 @@ function buildGoodsTbodyHtml(inv) {
     } else {
       const cgstAll =
         typeof inv.cgst === "number" && !Number.isNaN(inv.cgst)
-          ? roundOffRupee(round2(inv.cgst))
-          : roundOffRupee(round2(taxableSum * (rates.cgst / 100)));
+          ? round2(inv.cgst)
+          : round2(taxableSum * (rates.cgst / 100));
       const sgstAll =
         typeof inv.sgst === "number" && !Number.isNaN(inv.sgst)
-          ? roundOffRupee(round2(inv.sgst))
-          : roundOffRupee(round2(taxableSum * (rates.sgst / 100)));
+          ? round2(inv.sgst)
+          : round2(taxableSum * (rates.sgst / 100));
+      totalTax = round2(cgstAll + sgstAll);
       goodsTaxRows = `<tr class="inv-goods-tax-agg">
   <td class="inv-goods-filler">${EMPTY_FIELD}</td>
   <td class="c-desc inv-goods-tax-desc"><span class="inv-tax-line">CGST @ ${rates.cgst}%</span></td>
@@ -493,6 +500,21 @@ function buildGoodsTbodyHtml(inv) {
   <td class="inv-goods-filler">${EMPTY_FIELD}</td>
   <td class="inv-goods-filler">${EMPTY_FIELD}</td>
   <td class="num"><strong>${formatMoney(sgstAll)}</strong></td>
+</tr>`;
+    }
+    const rawInvTotal = round2(taxableSum + totalTax);
+    const invTotalNum = round2(Number(inv.total) || 0);
+    const roundOffVal = round2(invTotalNum - rawInvTotal);
+    if (Math.abs(roundOffVal) >= 0.01) {
+      const roSign = roundOffVal > 0 ? "+" : "";
+      goodsTaxRows += `\n<tr class="inv-goods-tax-agg inv-goods-roundoff">
+  <td class="inv-goods-filler">${EMPTY_FIELD}</td>
+  <td class="c-desc inv-goods-tax-desc"><span class="inv-tax-line">Round Off</span></td>
+  <td class="inv-goods-filler">${EMPTY_FIELD}</td>
+  <td class="inv-goods-filler">${EMPTY_FIELD}</td>
+  <td class="inv-goods-filler">${EMPTY_FIELD}</td>
+  <td class="inv-goods-filler">${EMPTY_FIELD}</td>
+  <td class="num">${roSign}${formatMoney(roundOffVal)}</td>
 </tr>`;
     }
   }
@@ -541,14 +563,14 @@ function hsnSummaryRows(inv) {
     const taxable = Number(it.amount) || 0;
     if (!map.has(hsn)) map.set(hsn, { taxable: 0, hsn });
     const row = map.get(hsn);
-    row.taxable = roundOffRupee(round2(row.taxable + taxable));
+    row.taxable = round2(row.taxable + taxable);
   }
   const rows = [];
   for (const [, row] of map) {
-    const tv = row.taxable;
+    const tv = round2(row.taxable);
     if (rates.kind === "inter") {
       const igstR = rates.igst != null && rates.igst > 0 ? rates.igst / 100 : 0;
-      const igstAmt = roundOffRupee(round2(tv * igstR));
+      const igstAmt = round2(tv * igstR);
       rows.push({
         kind: "inter",
         hsn: row.hsn,
@@ -558,8 +580,8 @@ function hsnSummaryRows(inv) {
         taxTot: igstAmt,
       });
     } else {
-      const cgstAmt = roundOffRupee(round2(tv * (rates.cgst / 100)));
-      const sgstAmt = roundOffRupee(round2(tv * (rates.sgst / 100)));
+      const cgstAmt = round2(tv * (rates.cgst / 100));
+      const sgstAmt = round2(tv * (rates.sgst / 100));
       rows.push({
         kind: "intra",
         hsn: row.hsn,
@@ -582,10 +604,10 @@ function buildTaxTbodyHtml(inv) {
 
 function buildTaxTbodyHtmlIntra(inv) {
   const rows = hsnSummaryRows(inv);
-  const sumTaxable = rows.reduce((a, r) => a + r.taxable, 0);
-  const sumCgst = rows.reduce((a, r) => a + r.cgstAmt, 0);
-  const sumSgst = rows.reduce((a, r) => a + r.sgstAmt, 0);
-  const sumTax = rows.reduce((a, r) => a + r.taxTot, 0);
+  const sumTaxable = round2(rows.reduce((a, r) => a + r.taxable, 0));
+  const sumCgst = round2(rows.reduce((a, r) => a + r.cgstAmt, 0));
+  const sumSgst = round2(rows.reduce((a, r) => a + r.sgstAmt, 0));
+  const sumTax = round2(rows.reduce((a, r) => a + r.taxTot, 0));
 
   const bodyRows =
     rows.length === 0

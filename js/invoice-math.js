@@ -16,43 +16,55 @@ export function roundOffRupee(n) {
 }
 
 export function round2(n) {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
+  const x = Number(n);
+  if (!Number.isFinite(x)) return 0;
+  const sign = x < 0 ? -1 : 1;
+  const scaled = Math.abs(x) * 100;
+  return (sign * Math.round(scaled + 1e-8)) / 100;
 }
 
 export function computeTotals(subtotal, cgstPercent, sgstPercent) {
-  const s = roundOffRupee(round2(subtotal));
-  const cgstR = (Number(cgstPercent) || 0) / 100;
-  const sgstR = (Number(sgstPercent) || 0) / 100;
-  const cgst = roundOffRupee(round2(s * cgstR));
-  const sgst = roundOffRupee(round2(s * sgstR));
-  const total = s + cgst + sgst;
+  const s = round2(subtotal);
+  const c = Number(cgstPercent) || 0;
+  const g = Number(sgstPercent) || 0;
+  const cgst = round2(s * (c / 100));
+  const sgst = round2(s * (g / 100));
+  const rawTotal = round2(s + cgst + sgst);
+  const total = roundOffRupee(rawTotal);
+  const roundOff = round2(total - rawTotal);
   return {
     subtotal: s,
     cgst,
     sgst,
     igst: 0,
     igstPercent: 0,
+    rawTotal,
+    roundOff,
     total,
-    cgstPercent: Number(cgstPercent) || 0,
-    sgstPercent: Number(sgstPercent) || 0,
+    cgstPercent: c,
+    sgstPercent: g,
     supplyType: "intra",
   };
 }
 
 /** Inter-state: IGST = subtotal × (CGST% + SGST%) from settings. */
 export function computeTotalsInterState(subtotal, cgstPercent, sgstPercent) {
-  const s = roundOffRupee(round2(subtotal));
+  const s = round2(subtotal);
   const c = Number(cgstPercent) || 0;
   const g = Number(sgstPercent) || 0;
-  const igstPct = c + g;
-  const igst = roundOffRupee(round2(s * (igstPct / 100)));
-  const total = s + igst;
+  const igstPct = round2(c + g);
+  const igst = round2(s * (igstPct / 100));
+  const rawTotal = round2(s + igst);
+  const total = roundOffRupee(rawTotal);
+  const roundOff = round2(total - rawTotal);
   return {
     subtotal: s,
     cgst: 0,
     sgst: 0,
     igst,
     igstPercent: igstPct,
+    rawTotal,
+    roundOff,
     total,
     cgstPercent: c,
     sgstPercent: g,

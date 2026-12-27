@@ -254,11 +254,16 @@ export async function recordCustomerPayment(
     }
     const next = round2(cur - amt);
 
+    const preSnaps = await Promise.all(
+      invoiceIds.map(async (id) => {
+        const iref = doc(db, "invoices", id);
+        const isp = await transaction.get(iref);
+        return { id, ref: iref, snap: isp };
+      })
+    );
     const rows = [];
     const before = {};
-    for (const id of invoiceIds) {
-      const iref = doc(db, "invoices", id);
-      const isp = await transaction.get(iref);
+    for (const { id, ref: iref, snap: isp } of preSnaps) {
       rows.push({ ref: iref, snap: isp });
       if (isp.exists()) {
         const inv = isp.data();
@@ -357,12 +362,36 @@ export async function revokeCustomerPayment(db, uid, { customerId, transactionId
     const amt = round2(Number(t.amount) || 0);
     const next = round2(cur + amt);
 
-    for (const line of t.allocatedInvoices || []) {
-      if (!line.invoiceId) continue;
-      const invRef = doc(db, "invoices", line.invoiceId);
-      transaction.update(invRef, {
-        amountPaidOnInvoice: line.paidBefore,
-        paymentStatus: line.statusBefore,
+    const allocatedLines = (t.allocatedInvoices || []).filter((line) => line && line.invoiceId);
+    const invSnaps = await Promise.all(
+      allocatedLines.map(async (line) => {
+        const invRef = doc(db, "invoices", line.invoiceId);
+        const invSnap = await transaction.get(invRef);
+        return { line, invRef, invSnap };
+      })
+    );
+
+    const invoiceUpdates = [];
+    for (const { line, invRef, invSnap } of invSnaps) {
+      if (!invSnap.exists()) continue;
+      const inv = invSnap.data();
+      if (inv.userId !== uid || (inv.customerId || "") !== customerId) continue;
+      const curPaid = round2(Number(inv.amountPaidOnInvoice) || 0);
+      const total = round2(Number(inv.total) || 0);
+      const applied = round2(
+        line.amountApplied != null
+          ? Number(line.amountApplied) || 0
+          : Math.max(0, round2((Number(line.paidAfter) || 0) - (Number(line.paidBefore) || 0)))
+      );
+      const newPaid = round2(Math.max(0, curPaid - applied));
+      const newStatus = newPaid <= 1e-6 ? "unpaid" : newPaid >= total - 1e-6 ? "paid" : "partial";
+      invoiceUpdates.push({ invRef, newPaid, newStatus });
+    }
+
+    for (const u of invoiceUpdates) {
+      transaction.update(u.invRef, {
+        amountPaidOnInvoice: u.newPaid,
+        paymentStatus: u.newStatus,
       });
     }
 
@@ -433,23 +462,47 @@ export async function editCustomerPayment(
       .filter(Boolean)
       .slice(0, MAX_INVOICES_TO_ALLOCATE);
 
+    const oldLineById = new Map();
+    for (const l of oldTx.allocatedInvoices || []) {
+      if (l && l.invoiceId) oldLineById.set(l.invoiceId, l);
+    }
+
+    const fetchedRows = await Promise.all(
+      invoiceIds.map(async (id) => {
+        const iref = doc(db, "invoices", id);
+        const isp = await transaction.get(iref);
+        return { id, iref, isp };
+      })
+    );
+
+    const existingInvById = new Map();
     const rows = [];
     const before = {};
-    for (const id of invoiceIds) {
-      const iref = doc(db, "invoices", id);
-      const isp = await transaction.get(iref);
+    for (const { id, iref, isp } of fetchedRows) {
       if (!isp.exists()) continue;
       const inv = isp.data();
       if (inv.userId !== uid || (inv.customerId || "") !== customerId) continue;
+      existingInvById.set(id, { ref: iref, inv });
 
-      const line = (oldTx.allocatedInvoices || []).find((l) => l.invoiceId === id);
-      const restored = line
-        ? {
-            ...inv,
-            amountPaidOnInvoice: line.paidBefore,
-            paymentStatus: line.statusBefore,
-          }
-        : inv;
+      const line = oldLineById.get(id);
+      let restored = inv;
+      if (line) {
+        const curPaid = round2(Number(inv.amountPaidOnInvoice) || 0);
+        const total = round2(Number(inv.total) || 0);
+        const applied = round2(
+          line.amountApplied != null
+            ? Number(line.amountApplied) || 0
+            : Math.max(0, round2((Number(line.paidAfter) || 0) - (Number(line.paidBefore) || 0)))
+        );
+        const restoredPaid = round2(Math.max(0, curPaid - applied));
+        const restoredStatus =
+          restoredPaid <= 1e-6 ? "unpaid" : restoredPaid >= total - 1e-6 ? "paid" : "partial";
+        restored = {
+          ...inv,
+          amountPaidOnInvoice: restoredPaid,
+          paymentStatus: restoredStatus,
+        };
+      }
 
       rows.push({ ref: iref, snap: fakeSnap(restored) });
       before[id] = {
@@ -483,10 +536,13 @@ export async function editCustomerPayment(
     const updateById = new Map(updates.map((u) => [u.invoiceId, u]));
     for (const line of oldTx.allocatedInvoices || []) {
       if (!line.invoiceId || updateById.has(line.invoiceId)) continue;
-      const invRef = doc(db, "invoices", line.invoiceId);
-      transaction.update(invRef, {
-        amountPaidOnInvoice: line.paidBefore,
-        paymentStatus: line.statusBefore,
+      const entry = existingInvById.get(line.invoiceId);
+      if (!entry) continue;
+      const b = before[line.invoiceId];
+      if (!b) continue;
+      transaction.update(entry.ref, {
+        amountPaidOnInvoice: b.paid,
+        paymentStatus: b.status,
       });
     }
 

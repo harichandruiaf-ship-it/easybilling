@@ -10,8 +10,8 @@ import {
 } from "firebase/firestore";
 import { round2 } from "./invoice-math.js";
 
-/** Max open invoices considered for FIFO (after sort). */
-export const MAX_INVOICES_TO_ALLOCATE = 2000;
+/** Max open invoices considered for FIFO (kept safely under Firestore's 500-write transaction limit). */
+export const MAX_INVOICES_TO_ALLOCATE = 400;
 
 /** Sentinel id for customer balance not tied to an invoice (opening / non-invoice outstanding). */
 export const OPENING_BALANCE_ROW_ID = "__opening_outstanding__";

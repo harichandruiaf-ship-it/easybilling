@@ -151,10 +151,8 @@ export function computeInvoicePaymentAmounts(total, paymentStatus, amountPaidRaw
   if (st === "partial") {
     const p = round2(Math.max(0, Number(amountPaidRaw) || 0));
     if (p <= 0) return { amountPaidOnInvoice: 0, normalizedStatus: "unpaid" };
-    const afterPayment = round2(prev + t - p);
     if (p < t) return { amountPaidOnInvoice: p, normalizedStatus: "partial" };
-    if (afterPayment <= 0) return { amountPaidOnInvoice: p, normalizedStatus: "paid" };
-    return { amountPaidOnInvoice: p, normalizedStatus: "partial" };
+    return { amountPaidOnInvoice: p, normalizedStatus: "paid" };
   }
   return { amountPaidOnInvoice: 0, normalizedStatus: "unpaid" };
 }
@@ -540,6 +538,11 @@ export async function updateInvoice(db, uid, invoiceId, payload) {
       accountPeriod: preservedPeriod,
       updatedAt: serverTimestamp(),
     };
+    if (typeof payload.invoiceDateIso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(payload.invoiceDateIso.trim())) {
+      const refDate = invoiceReferenceDateFromPayload(payload);
+      mergeFields.date = Timestamp.fromDate(refDate);
+      mergeFields.accountPeriod = defaultAccountPeriodLabelFromDate(refDate);
+    }
 
     transaction.update(invRef, mergeFields);
 
@@ -567,6 +570,7 @@ export async function deleteInvoiceDocumentOnly(db, uid, invoiceId) {
     const archivePayload = buildDeletedInvoiceArchivePayload(uid, invoiceId, oldInv);
     transaction.set(delRef, {
       ...archivePayload,
+      skippedLedger: true,
       deletedAt: serverTimestamp(),
     });
     transaction.delete(invRef);
@@ -622,6 +626,7 @@ export async function deleteInvoice(db, uid, invoiceId) {
     const archivePayload = buildDeletedInvoiceArchivePayload(uid, invoiceId, oldInv);
     transaction.set(delRef, {
       ...archivePayload,
+      skippedLedger: true,
       deletedAt: serverTimestamp(),
     });
 
@@ -634,8 +639,7 @@ export async function deleteInvoice(db, uid, invoiceId) {
         throw new Error("Invalid customer.");
       }
       const b = round2(Number(custSnap.data().outstandingBalance) || 0);
-      const rawAfter = round2(b - oldNet);
-      const after = rawAfter < 0 ? 0 : rawAfter;
+      const after = round2(b - oldNet);
       const receivableDelta = round2(after - b);
       transaction.update(custRef, {
         outstandingBalance: after,

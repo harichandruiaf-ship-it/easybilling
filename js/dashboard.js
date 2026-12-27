@@ -583,7 +583,7 @@ const detailTitles = {
   monthly: "Monthly revenue — detail",
   daily: "Daily revenue — detail",
   customers: "Customers — billed totals",
-  tax: "GST (CGST / SGST) — detail",
+  tax: "GST (CGST / SGST / IGST) — detail",
   methods: "Payment methods — detail",
 };
 
@@ -730,6 +730,7 @@ export async function mountDashboard(db, uid) {
   const root = document.getElementById("dashboard-root");
   if (!root) return;
 
+  ensureDashboardQuickOrderModalWired();
   lastDashboardMount = { db, uid };
 
   destroyCharts();
@@ -881,6 +882,15 @@ export async function mountDashboard(db, uid) {
     backdrop.addEventListener("click", closeDashboardDetail);
   }
 
+  if (!document.body.dataset.dashboardResizeBound) {
+    document.body.dataset.dashboardResizeBound = "1";
+    window.addEventListener("resize", () => {
+      for (const ch of chartInstances) {
+        if (ch && typeof ch.resize === "function") ch.resize();
+      }
+    });
+  }
+
   if (!document.body.dataset.dashboardEscBound) {
     document.body.dataset.dashboardEscBound = "1";
     document.addEventListener("keydown", (e) => {
@@ -894,6 +904,15 @@ export async function mountDashboard(db, uid) {
       if (modal && !modal.classList.contains("hidden")) closeDashboardDetail();
     });
   }
+}
+
+export function clearDashboardCaches() {
+  destroyCharts();
+  dashboardInvoicesCache = null;
+  dashboardCustomersCache = null;
+  lastDashboardMount = { db: null, uid: null };
+  closeDashboardDetail();
+  closeDashboardQuickOrderModal();
 }
 
 export { closeDashboardDetail, closeDashboardQuickOrderModal };

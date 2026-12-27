@@ -19,17 +19,19 @@ export function isValidPanOptional(value) {
 }
 
 function lineAmount(qty, rate) {
-  return roundOffRupee(round2(qty * rate));
+  return round2((Number(qty) || 0) * (Number(rate) || 0));
 }
 
 function createRow(tbody, data = {}) {
+  const safeQty = escapeAttr(Number.isFinite(Number(data.quantity)) ? data.quantity : 1);
+  const safeRate = escapeAttr(Number.isFinite(Number(data.rate)) ? data.rate : 0);
   const tr = document.createElement("tr");
   tr.innerHTML = `
     <td><input type="text" class="inv-item-name" maxlength="200" placeholder="Item" value="${escapeAttr(data.name || "")}" /></td>
     <td><input type="text" class="inv-hsn" maxlength="20" placeholder="HSN" value="${escapeAttr(data.hsn || "")}" /></td>
-    <td><input type="number" class="inv-qty" min="0" step="any" value="${data.quantity ?? 1}" /></td>
+    <td><input type="number" class="inv-qty" min="0" step="any" value="${safeQty}" /></td>
     <td><input type="text" class="inv-per" maxlength="12" placeholder="Kgs" value="${escapeAttr(data.per || "Kgs")}" /></td>
-    <td><input type="number" class="inv-rate" min="0" step="any" value="${data.rate ?? 0}" /></td>
+    <td><input type="number" class="inv-rate" min="0" step="any" value="${safeRate}" /></td>
     <td class="cell-amt inv-line-amt">${lineAmount(Number(data.quantity) || 0, Number(data.rate) || 0).toFixed(2)}</td>
     <td><button type="button" class="btn-icon inv-remove" aria-label="Remove row">✕</button></td>
   `;
@@ -42,7 +44,9 @@ function escapeAttr(s) {
   return String(s)
     .replace(/&/g, "&amp;")
     .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;");
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 function wireRow(tr) {
