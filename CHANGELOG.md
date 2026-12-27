@@ -11,7 +11,33 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
-## [2.0.0] — 2026-12-27 *(Master UI/UX Rollout Part 1: Design System, Profile Avatars, Rich Menu & Enterprise Tabbed Settings)*
+## [2.1.0] — 2026-12-27 *(Master UI/UX Rollout Part 2: Interactive Dashboard Drill-Downs, Prev/Next Graphs, Customize Panel, Customer Avatars & Share Buttons)*
+
+**Added**
+- **Interactive Dashboard Graph Overhaul (`js/dashboard.js`, `css/app.css`)**:
+  - Added **`Revenue vs Collections`** dual grouped bar on `monthly` and **new `Receivables Aging` horizontal bar chart** (`0–30 / 31–60 / 61–90 / 90+` days overdue).
+  - Added **per-graph `‹ Prev` / `Next ›` time-window shift controls** on **Monthly Revenue** (12-month step) and **Daily Revenue** (30-day step).
+  - Added **`Customize graphs` panel** (toggle show/hide, `↑`/`↓` reorder, reset default — persisted in `localStorage`).
+  - Added **4-card Key Metrics Strip** inside every drill-down popup (`Total billed`, `Collected`, `Outstanding / Due`, `Invoices`).
+  - Added **deep multi-level clickable drill-downs + reroute links**:
+    - **Month bar / row click** → opens that exact month's invoices, collections & due metrics (clicking any invoice jumps to `#/invoice/:id` + **Share WhatsApp** + `← All months` back button!).
+    - **Date point / row click** → opens that exact day's invoices & receipts (`← Back to 30 days` + `#/invoice/:id`!).
+    - **Aging bucket click** → lists overdue invoices in that bucket with `WhatsApp` reminder & `Open ↗`.
+    - **Customer / Status / GST rows** → direct reroute buttons (`Invoices ↗`, `+ Bill`, `Unpaid/Partial/Paid ↗`, `GSTR-1 & 3B Reports ↗`).
+- **Customer CRM Polish (`js/app.js`, `index.html`, `css/app.css`)**: Colored initials avatars + GSTIN pills on every customer card; **Actions** column with **1-tap `WhatsApp` share & `Open ↗`** on every row inside **Customer Invoices Modal**.
+- **Invoice Register Segmented Status Pills (`index.html`, `js/app.js`)**: 1-tap `All · Unpaid · Partial · Paid · Deleted` pill bar synced with `#hist-payment-status` and Dashboard reroute handoff.
+
+**Changed**
+- Removed 4 redundant navigation buttons from Dashboard overview toolbar (replaced with compact inline FY selector, `Customize graphs`, and `+ New invoice`).
+- Bumped `sw.js` `CACHE_NAME` to `easy-billing-v46`.
+- Synced app version to `2.1.0` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Modified: `CHANGELOG.md`, `css/app.css`, `index.html`, `js/app.js`, `js/app-version.js`, `js/dashboard.js`, `package.json`, `sw.js`
+
+---
+
+## [2.0.0] — 2026-12-27 *(Commit `1b47b8e` — Master UI/UX Rollout Part 1: Design System, Profile Avatars, Rich Menu & Enterprise Tabbed Settings)*
 
 **Added**
 - **Global Avatar / Profile Picture System** (`js/avatar-ui.js`, `updateUserPhoto` in `js/auth.js`): Pulls Google `photoURL` automatically on Google Sign-In, supports custom photo upload/removal inside `#profile-modal`, provides deterministic colored initials fallback, and displays consistently across the **Top Header**, **Sidebar**, **Profile Dropdown**, and **Profile Modal**.

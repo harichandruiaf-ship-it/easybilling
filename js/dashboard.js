@@ -8,6 +8,7 @@ import {
   round2,
   accountPeriodLabelForInvoice,
   enumerateIndiaFYLabels,
+  formatInvoiceDate,
 } from "./invoices.js";
 import { listCustomers } from "./customers.js";
 import { listOpenQuickOrders, getQuickOrderById, markQuickOrderDone } from "./quick-orders.js";
@@ -15,18 +16,156 @@ import { showToast } from "./toast.js";
 import { confirmAction } from "./confirm-dialog.js";
 import { infoTipHtml } from "./info-tip.js";
 import { computeAnalytics } from "./dashboard-analytics.js";
+import { computeReceivablesAging } from "./aging-and-ledger.js";
+import { buildWhatsAppInvoiceShareUrl } from "./gst-helpers.js";
 
 const Chart = globalThis.Chart;
 
 let chartInstances = [];
 let modalChart = null;
 let lastAnalytics = null;
+let lastScopedInvoices = [];
 
 /** Latest mount context for quick-order modal / dismiss actions */
 let lastDashboardMount = { db: null, uid: null };
 
 let dashboardInvoicesCache = null;
 let dashboardCustomersCache = null;
+
+/** Time window shift offsets (0 = current window; negative = past). */
+let monthlyWindowOffset = 0; // in months (step 12)
+let dailyWindowOffset = 0; // in days (step 30)
+
+const DASH_LAYOUT_KEY = "easybilling_dashboard_layout_v1";
+const DEFAULT_CHART_ORDER = [
+  { id: "monthly", label: "Revenue vs Collections (monthly)", wide: true, visible: true },
+  { id: "daily", label: "Daily revenue", wide: true, visible: true },
+  { id: "aging", label: "Receivables aging", wide: false, visible: true },
+  { id: "tax", label: "GST split (CGST/SGST/IGST)", wide: false, visible: true },
+  { id: "payment-count", label: "Payment status (count)", wide: false, visible: true },
+  { id: "payment-amount", label: "Payment status (₹)", wide: false, visible: true },
+  { id: "customers", label: "Top customers", wide: false, visible: true },
+  { id: "methods", label: "Payment methods", wide: true, visible: true },
+];
+
+function loadDashLayout() {
+  try {
+    const raw = localStorage.getItem(DASH_LAYOUT_KEY);
+    if (!raw) return DEFAULT_CHART_ORDER.map((c) => ({ ...c }));
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return DEFAULT_CHART_ORDER.map((c) => ({ ...c }));
+    const byId = new Map(DEFAULT_CHART_ORDER.map((c) => [c.id, c]));
+    const seen = new Set();
+    const out = [];
+    for (const row of parsed) {
+      if (!row || !byId.has(row.id) || seen.has(row.id)) continue;
+      seen.add(row.id);
+      out.push({ ...byId.get(row.id), visible: row.visible !== false });
+    }
+    for (const def of DEFAULT_CHART_ORDER) {
+      if (!seen.has(def.id)) out.push({ ...def });
+    }
+    return out;
+  } catch (_) {
+    return DEFAULT_CHART_ORDER.map((c) => ({ ...c }));
+  }
+}
+
+function saveDashLayout(layout) {
+  try {
+    localStorage.setItem(
+      DASH_LAYOUT_KEY,
+      JSON.stringify(layout.map((c) => ({ id: c.id, visible: c.visible !== false })))
+    );
+  } catch (_) {
+    /* ignore */
+  }
+}
+
+function invToDateObj(val) {
+  if (!val) return null;
+  if (typeof val.toDate === "function") {
+    const d = val.toDate();
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  if (val instanceof Date) return Number.isNaN(val.getTime()) ? null : val;
+  if (typeof val === "string") {
+    const m = val.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const d = new Date(val);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  return null;
+}
+
+function localYmdDash(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function buildMonthlyWindow(invoices, offsetMonths = 0) {
+  const now = new Date();
+  const labels = [];
+  const keys = [];
+  const billed = [];
+  const collected = [];
+  const counts = [];
+  const byKey = new Map();
+  for (const inv of invoices || []) {
+    const d = invToDateObj(inv.date);
+    if (!d) continue;
+    const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const cur = byKey.get(k) || { b: 0, c: 0, n: 0 };
+    cur.b = round2(cur.b + (Number(inv.total) || 0));
+    cur.c = round2(cur.c + (Number(inv.amountPaidOnInvoice) || 0));
+    cur.n += 1;
+    byKey.set(k, cur);
+  }
+  for (let i = 11; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() + offsetMonths - i, 1);
+    const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const lbl = d.toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
+    const stat = byKey.get(k) || { b: 0, c: 0, n: 0 };
+    keys.push(k);
+    labels.push(lbl);
+    billed.push(stat.b);
+    collected.push(stat.c);
+    counts.push(stat.n);
+  }
+  const rangeLabel = labels.length ? `${labels[0]} – ${labels[labels.length - 1]}` : "";
+  return { keys, labels, billed, collected, counts, rangeLabel };
+}
+
+function buildDailyWindow(invoices, offsetDays = 0) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const labels = [];
+  const keys = [];
+  const revenue = [];
+  const counts = [];
+  const byDay = new Map();
+  for (const inv of invoices || []) {
+    const d = invToDateObj(inv.date);
+    if (!d) continue;
+    const k = localYmdDash(d);
+    const cur = byDay.get(k) || { r: 0, n: 0 };
+    cur.r = round2(cur.r + (Number(inv.total) || 0));
+    cur.n += 1;
+    byDay.set(k, cur);
+  }
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() + offsetDays - i);
+    const k = localYmdDash(d);
+    const lbl = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const stat = byDay.get(k) || { r: 0, n: 0 };
+    keys.push(k);
+    labels.push(lbl);
+    revenue.push(stat.r);
+    counts.push(stat.n);
+  }
+  const rangeLabel = labels.length ? `${labels[0]} – ${labels[labels.length - 1]}` : "";
+  return { keys, labels, revenue, counts, rangeLabel };
+}
 
 function filterDashboardInvoicesByFY(invoices, fy) {
   if (!fy) return invoices;
@@ -46,9 +185,13 @@ function paintDashboardAnalytics(root) {
 
   const fy = (root.querySelector("#dashboard-account-period")?.value || "").trim();
   const scoped = filterDashboardInvoicesByFY(invoices, fy);
+  lastScopedInvoices = scoped;
   let a;
   try {
     a = computeAnalytics(scoped, customers);
+    a.monthlyWindow = buildMonthlyWindow(scoped, monthlyWindowOffset);
+    a.dailyWindow = buildDailyWindow(scoped, dailyWindowOffset);
+    a.aging = computeReceivablesAging(scoped);
   } catch (ex) {
     const slot = root.querySelector("#dashboard-charts-slot");
     if (slot) {
@@ -92,30 +235,36 @@ function paintDashboardAnalytics(root) {
     return;
   }
 
-  slot.innerHTML = `
-      <div class="dashboard-grid">
-        <article class="dashboard-chart-card card" data-dashboard-detail="payment-count" tabindex="0" role="button" title="Click to expand">
-          <div class="dashboard-chart-canvas"><canvas id="chart-payment-count" height="220"></canvas></div>
-        </article>
-        <article class="dashboard-chart-card card" data-dashboard-detail="payment-amount" tabindex="0" role="button" title="Click to expand">
-          <div class="dashboard-chart-canvas"><canvas id="chart-payment-amount" height="220"></canvas></div>
-        </article>
-        <article class="dashboard-chart-card card dashboard-chart-card--wide" data-dashboard-detail="monthly" tabindex="0" role="button" title="Click to expand">
-          <div class="dashboard-chart-canvas dashboard-chart-canvas--wide"><canvas id="chart-monthly" height="260"></canvas></div>
-        </article>
-        <article class="dashboard-chart-card card dashboard-chart-card--wide" data-dashboard-detail="daily" tabindex="0" role="button" title="Click to expand">
-          <div class="dashboard-chart-canvas dashboard-chart-canvas--wide"><canvas id="chart-daily" height="240"></canvas></div>
-        </article>
-        <article class="dashboard-chart-card card" data-dashboard-detail="customers" tabindex="0" role="button" title="Click to expand">
-          <div class="dashboard-chart-canvas"><canvas id="chart-customers" height="280"></canvas></div>
-        </article>
-        <article class="dashboard-chart-card card" data-dashboard-detail="tax" tabindex="0" role="button" title="Click to expand">
-          <div class="dashboard-chart-canvas"><canvas id="chart-tax" height="220"></canvas></div>
-        </article>
-        <article class="dashboard-chart-card card dashboard-chart-card--wide" data-dashboard-detail="methods" tabindex="0" role="button" title="Click to expand">
-          <div class="dashboard-chart-canvas dashboard-chart-canvas--wide"><canvas id="chart-methods" height="220"></canvas></div>
-        </article>
+  const layout = loadDashLayout();
+  const cardHtml = (cfg) => {
+    if (!cfg.visible) return "";
+    const wideCls = cfg.wide ? " dashboard-chart-card--wide" : "";
+    const canvasCls = cfg.wide ? "dashboard-chart-canvas dashboard-chart-canvas--wide" : "dashboard-chart-canvas";
+    let headerControls = `<span class="dash-card-explore">Explore ↗</span>`;
+    if (cfg.id === "monthly") {
+      headerControls = `<div class="dash-win-nav">
+        <button type="button" class="dash-win-btn" data-shift-monthly="-12" title="Previous 12 months" aria-label="Previous 12 months">‹</button>
+        <span class="dash-win-label">${escapeHtml(a.monthlyWindow.rangeLabel)}</span>
+        <button type="button" class="dash-win-btn" data-shift-monthly="12" title="Next 12 months" aria-label="Next 12 months"${monthlyWindowOffset >= 0 ? " disabled" : ""}>›</button>
       </div>`;
+    } else if (cfg.id === "daily") {
+      headerControls = `<div class="dash-win-nav">
+        <button type="button" class="dash-win-btn" data-shift-daily="-30" title="Previous 30 days" aria-label="Previous 30 days">‹</button>
+        <span class="dash-win-label">${escapeHtml(a.dailyWindow.rangeLabel)}</span>
+        <button type="button" class="dash-win-btn" data-shift-daily="30" title="Next 30 days" aria-label="Next 30 days"${dailyWindowOffset >= 0 ? " disabled" : ""}>›</button>
+      </div>`;
+    }
+    const h = cfg.id === "customers" ? 280 : cfg.id === "monthly" ? 250 : 220;
+    return `<article class="dashboard-chart-card card${wideCls}" data-dashboard-detail="${escapeHtml(cfg.id)}" tabindex="0" role="button" title="Click to drill down">
+      <div class="dash-card-head">
+        <span class="dash-card-title">${escapeHtml(cfg.label)}</span>
+        ${headerControls}
+      </div>
+      <div class="${canvasCls}"><canvas id="chart-${escapeHtml(cfg.id)}" height="${h}"></canvas></div>
+    </article>`;
+  };
+
+  slot.innerHTML = `<div class="dashboard-grid">${layout.map(cardHtml).join("")}</div>`;
 
   try {
     renderChartsInRoot(root, a);
@@ -224,6 +373,118 @@ function formatQuickOrderDate(iso) {
   if (!s) return "—";
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : s;
+}
+
+function bindDrillBodyLinks(bodyEl) {
+  bodyEl.querySelectorAll("[data-close-dash-modal]").forEach((el) => {
+    el.addEventListener("click", () => closeDashboardDetail());
+  });
+  bodyEl.querySelectorAll("[data-drill-month]").forEach((row) => {
+    row.addEventListener("click", () => {
+      openDashboardDetail("monthly", {
+        drillMonthKey: row.getAttribute("data-drill-month"),
+        drillMonthLabel: row.getAttribute("data-drill-label"),
+      });
+    });
+  });
+  bodyEl.querySelectorAll("[data-drill-day]").forEach((row) => {
+    row.addEventListener("click", () => {
+      openDashboardDetail("daily", {
+        drillDayKey: row.getAttribute("data-drill-day"),
+        drillDayLabel: row.getAttribute("data-drill-label"),
+      });
+    });
+  });
+  bodyEl.querySelectorAll("[data-drill-bucket]").forEach((row) => {
+    row.addEventListener("click", () => {
+      openDashboardDetail("aging", {
+        drillBucketKey: row.getAttribute("data-drill-bucket"),
+        drillBucketLabel: row.getAttribute("data-drill-label"),
+      });
+    });
+  });
+  bodyEl.querySelectorAll("[data-reroute-status]").forEach((btn) => {
+    btn.addEventListener("click", () => rerouteToHistoryWithStatus(btn.getAttribute("data-reroute-status")));
+  });
+  bodyEl.querySelectorAll("[data-reroute-query]").forEach((btn) => {
+    btn.addEventListener("click", () => rerouteToHistoryWithQuery(btn.getAttribute("data-reroute-query")));
+  });
+}
+
+function buildCustomizeDashboardHtml() {
+  const layout = loadDashLayout();
+  return `<div class="dash-customize-panel card hidden" id="dash-customize-panel">
+    <div class="dash-customize-head">
+      <strong>Customize dashboard graphs</strong>
+      <div class="btn-row">
+        <button type="button" class="btn btn-ghost btn-small" id="btn-dash-layout-reset">Reset default</button>
+        <button type="button" class="btn btn-secondary btn-small" id="btn-dash-customize-close">Done</button>
+      </div>
+    </div>
+    <div class="dash-customize-list">${layout
+      .map(
+        (c, idx) => `<div class="dash-customize-row" data-chart-id="${escapeHtml(c.id)}">
+          <label class="dash-customize-toggle">
+            <input type="checkbox" data-toggle-chart="${escapeHtml(c.id)}"${c.visible ? " checked" : ""} />
+            <span>${escapeHtml(c.label)}</span>
+          </label>
+          <div class="dash-customize-order">
+            <button type="button" class="chip-action-btn" data-move-chart="${escapeHtml(c.id)}" data-move-dir="-1"${idx === 0 ? " disabled" : ""} aria-label="Move up">↑</button>
+            <button type="button" class="chip-action-btn" data-move-chart="${escapeHtml(c.id)}" data-move-dir="1"${idx === layout.length - 1 ? " disabled" : ""} aria-label="Move down">↓</button>
+          </div>
+        </div>`
+      )
+      .join("")}</div>
+  </div>`;
+}
+
+function bindCustomizePanel(root) {
+  const panel = root.querySelector("#dash-customize-panel");
+  if (!panel) return;
+  panel.querySelectorAll("[data-toggle-chart]").forEach((chk) => {
+    chk.addEventListener("change", () => {
+      const id = chk.getAttribute("data-toggle-chart");
+      const layout = loadDashLayout();
+      const row = layout.find((c) => c.id === id);
+      if (row) row.visible = chk.checked;
+      saveDashLayout(layout);
+      paintDashboardAnalytics(root);
+    });
+  });
+  panel.querySelectorAll("[data-move-chart]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-move-chart");
+      const dir = Number(btn.getAttribute("data-move-dir")) || 0;
+      const layout = loadDashLayout();
+      const idx = layout.findIndex((c) => c.id === id);
+      const nextIdx = idx + dir;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= layout.length) return;
+      [layout[idx], layout[nextIdx]] = [layout[nextIdx], layout[idx]];
+      saveDashLayout(layout);
+      const container = root.querySelector("#dash-customize-host");
+      if (container) {
+        container.innerHTML = buildCustomizeDashboardHtml();
+        const fresh = root.querySelector("#dash-customize-panel");
+        fresh?.classList.remove("hidden");
+        bindCustomizePanel(root);
+      }
+      paintDashboardAnalytics(root);
+    });
+  });
+  panel.querySelector("#btn-dash-layout-reset")?.addEventListener("click", () => {
+    saveDashLayout(DEFAULT_CHART_ORDER);
+    const container = root.querySelector("#dash-customize-host");
+    if (container) {
+      container.innerHTML = buildCustomizeDashboardHtml();
+      root.querySelector("#dash-customize-panel")?.classList.remove("hidden");
+      bindCustomizePanel(root);
+    }
+    paintDashboardAnalytics(root);
+    showToast("Dashboard layout reset.");
+  });
+  panel.querySelector("#btn-dash-customize-close")?.addEventListener("click", () => {
+    panel.classList.add("hidden");
+  });
 }
 
 function closeDashboardQuickOrderModal() {
@@ -372,145 +633,274 @@ function renderChartsInRoot(root, a) {
   const palette = ["#1a5f4a", "#2d8a6e", "#4a9d7e", "#0d6e4d", "#f59e0b", "#b42318", "#64748b"];
 
   const pc = a.paymentCount;
-  const doughnutCount = new Chart(document.getElementById("chart-payment-count"), {
-    type: "doughnut",
-    data: {
-      labels: ["Paid", "Unpaid", "Partial"],
-      datasets: [
-        {
-          data: [pc.paid, pc.unpaid, pc.partial],
-          backgroundColor: [palette[0], palette[5], palette[4]],
-          borderWidth: 0,
-        },
-      ],
-    },
-    options: chartWithTitle("Invoice count by status"),
-  });
-  chartInstances.push(doughnutCount);
+  const pcCanvas = document.getElementById("chart-payment-count");
+  if (pcCanvas) {
+    const doughnutCount = new Chart(pcCanvas, {
+      type: "doughnut",
+      data: {
+        labels: ["Paid", "Unpaid", "Partial"],
+        datasets: [{ data: [pc.paid, pc.unpaid, pc.partial], backgroundColor: [palette[0], palette[5], palette[4]], borderWidth: 0 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+    });
+    chartInstances.push(doughnutCount);
+  }
 
   const pa = a.paymentAmount;
-  const doughnutAmt = new Chart(document.getElementById("chart-payment-amount"), {
-    type: "doughnut",
-    data: {
-      labels: ["Paid total", "Unpaid total", "Partial total"],
-      datasets: [
-        {
-          data: [pa.paid, pa.unpaid, pa.partial],
-          backgroundColor: [palette[0], palette[5], palette[4]],
-          borderWidth: 0,
-        },
-      ],
-    },
-    options: chartWithTitle("Revenue (₹) by status"),
-  });
-  chartInstances.push(doughnutAmt);
+  const paCanvas = document.getElementById("chart-payment-amount");
+  if (paCanvas) {
+    const doughnutAmt = new Chart(paCanvas, {
+      type: "doughnut",
+      data: {
+        labels: ["Paid", "Unpaid", "Partial"],
+        datasets: [{ data: [pa.paid, pa.unpaid, pa.partial], backgroundColor: [palette[0], palette[5], palette[4]], borderWidth: 0 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+    });
+    chartInstances.push(doughnutAmt);
+  }
 
-  const barMonthly = new Chart(document.getElementById("chart-monthly"), {
-    type: "bar",
-    data: {
-      labels: a.monthly.labels,
-      datasets: [
-        {
-          label: "Revenue (₹)",
-          data: a.monthly.revenue,
-          backgroundColor: palette[0],
-          borderRadius: 4,
+  const monthlyCanvas = document.getElementById("chart-monthly");
+  if (monthlyCanvas) {
+    const mw = a.monthlyWindow;
+    const barMonthly = new Chart(monthlyCanvas, {
+      type: "bar",
+      data: {
+        labels: mw.labels,
+        datasets: [
+          {
+            label: "Billed (₹)",
+            data: mw.billed,
+            backgroundColor: palette[0],
+            borderRadius: 5,
+          },
+          {
+            label: "Collected (₹)",
+            data: mw.collected,
+            backgroundColor: "#34d399",
+            borderRadius: 5,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom" } },
+        scales: {
+          x: { ticks: { color: "#5c6562", maxRotation: 45 }, grid: { display: false } },
+          y: { ticks: { color: "#5c6562" }, grid: { color: "rgba(0,0,0,0.06)" }, beginAtZero: true },
         },
-      ],
-    },
-    options: chartWithTitleScales("Revenue by month (last 12)", {
-      x: { ticks: { color: "#5c6562", maxRotation: 45 }, grid: { display: false } },
-      y: { ticks: { color: "#5c6562" }, grid: { color: "rgba(0,0,0,0.06)" }, beginAtZero: true },
-    }),
-  });
-  chartInstances.push(barMonthly);
+        onClick: (_evt, els) => {
+          if (els && els.length) {
+            const idx = els[0].index;
+            openDashboardDetail("monthly", { drillMonthKey: mw.keys[idx], drillMonthLabel: mw.labels[idx] });
+          }
+        },
+      },
+    });
+    chartInstances.push(barMonthly);
+  }
 
-  const lineDaily = new Chart(document.getElementById("chart-daily"), {
-    type: "line",
-    data: {
-      labels: a.daily.labels,
-      datasets: [
-        {
-          label: "Daily revenue (₹)",
-          data: a.daily.revenue,
-          borderColor: palette[1],
-          backgroundColor: "rgba(45, 138, 110, 0.12)",
-          fill: true,
-          tension: 0.25,
-          pointRadius: 2,
+  const dailyCanvas = document.getElementById("chart-daily");
+  if (dailyCanvas) {
+    const dw = a.dailyWindow;
+    const lineDaily = new Chart(dailyCanvas, {
+      type: "line",
+      data: {
+        labels: dw.labels,
+        datasets: [
+          {
+            label: "Daily revenue (₹)",
+            data: dw.revenue,
+            borderColor: palette[1],
+            backgroundColor: "rgba(45, 138, 110, 0.14)",
+            fill: true,
+            tension: 0.3,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: "#5c6562", maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }, grid: { display: false } },
+          y: { ticks: { color: "#5c6562" }, beginAtZero: true },
         },
-      ],
-    },
-    options: chartWithTitleScales("Daily revenue (last 30 days)", {
-      x: { ticks: { color: "#5c6562", maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } },
-      y: { ticks: { color: "#5c6562" }, beginAtZero: true },
-    }),
-  });
-  chartInstances.push(lineDaily);
+        onClick: (_evt, els) => {
+          if (els && els.length) {
+            const idx = els[0].index;
+            openDashboardDetail("daily", { drillDayKey: dw.keys[idx], drillDayLabel: dw.labels[idx] });
+          }
+        },
+      },
+    });
+    chartInstances.push(lineDaily);
+  }
+
+  const agingCanvas = document.getElementById("chart-aging");
+  if (agingCanvas) {
+    const buckets = a.aging?.buckets || [];
+    const barAging = new Chart(agingCanvas, {
+      type: "bar",
+      data: {
+        labels: buckets.map((b) => b.label),
+        datasets: [
+          {
+            label: "Overdue (₹)",
+            data: buckets.map((b) => b.amount),
+            backgroundColor: [palette[2], palette[4], "#ea580c", palette[5]],
+            borderRadius: 5,
+          },
+        ],
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: "#5c6562" }, beginAtZero: true },
+          y: { ticks: { color: "#5c6562" }, grid: { display: false } },
+        },
+        onClick: (_evt, els) => {
+          if (els && els.length) {
+            const b = buckets[els[0].index];
+            if (b) openDashboardDetail("aging", { drillBucketKey: b.key, drillBucketLabel: b.label });
+          }
+        },
+      },
+    });
+    chartInstances.push(barAging);
+  }
 
   const top = a.topCustomers.slice(0, 8);
-  const barTop = new Chart(document.getElementById("chart-customers"), {
-    type: "bar",
-    data: {
-      labels: top.map((r) => (r.name.length > 22 ? `${r.name.slice(0, 20)}…` : r.name)),
-      datasets: [
-        {
-          label: "₹ billed",
-          data: top.map((r) => r.total),
-          backgroundColor: palette[2],
-          borderRadius: 4,
-        },
-      ],
-    },
-    options: chartWithTitleScales(
-      "Top customers by billed amount",
-      {
-        x: { ticks: { color: "#5c6562" }, beginAtZero: true },
-        y: { ticks: { color: "#5c6562", font: { size: 10 } } },
+  const custCanvas = document.getElementById("chart-customers");
+  if (custCanvas) {
+    const barTop = new Chart(custCanvas, {
+      type: "bar",
+      data: {
+        labels: top.map((r) => (r.name.length > 22 ? `${r.name.slice(0, 20)}…` : r.name)),
+        datasets: [{ label: "₹ billed", data: top.map((r) => r.total), backgroundColor: palette[2], borderRadius: 5 }],
       },
-      { indexAxis: "y" }
-    ),
-  });
-  chartInstances.push(barTop);
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: "#5c6562" }, beginAtZero: true }, y: { ticks: { color: "#5c6562", font: { size: 11 } }, grid: { display: false } } },
+      },
+    });
+    chartInstances.push(barTop);
+  }
 
   const tax = a.taxSplit;
   const pieParts = filterGstPieSlices(tax, palette);
-  const pieTax = new Chart(document.getElementById("chart-tax"), {
-    type: "pie",
-    data: {
-      labels: pieParts.labels,
-      datasets: [
-        {
-          data: pieParts.data,
-          backgroundColor: pieParts.colors,
-          borderWidth: 0,
-        },
-      ],
-    },
-    options: chartWithTitle(`GST split (last ${DASHBOARD_INVOICE_LOOKBACK_MONTHS} mo.)`),
-  });
-  chartInstances.push(pieTax);
+  const taxCanvas = document.getElementById("chart-tax");
+  if (taxCanvas) {
+    const pieTax = new Chart(taxCanvas, {
+      type: "doughnut",
+      data: {
+        labels: pieParts.labels,
+        datasets: [{ data: pieParts.data, backgroundColor: pieParts.colors, borderWidth: 0 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+    });
+    chartInstances.push(pieTax);
+  }
 
   const pm = a.paymentMethods.length ? a.paymentMethods : [["credit_sale", 0]];
-  const barMethods = new Chart(document.getElementById("chart-methods"), {
-    type: "bar",
-    data: {
-      labels: pm.map(([k]) => paymentMethodLabel(k)),
-      datasets: [
-        {
-          label: "Invoices",
-          data: pm.map(([, v]) => v),
-          backgroundColor: palette[1],
-          borderRadius: 4,
-        },
-      ],
-    },
-    options: chartWithTitleScales("Invoices by payment method", {
-      x: { ticks: { color: "#5c6562", maxRotation: 35 } },
-      y: { ticks: { color: "#5c6562", stepSize: 1 }, beginAtZero: true },
-    }),
+  const pmCanvas = document.getElementById("chart-methods");
+  if (pmCanvas) {
+    const barMethods = new Chart(pmCanvas, {
+      type: "bar",
+      data: {
+        labels: pm.map(([k]) => paymentMethodLabel(k)),
+        datasets: [{ label: "Invoices", data: pm.map(([, v]) => v), backgroundColor: palette[1], borderRadius: 5 }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: "#5c6562", maxRotation: 30 }, grid: { display: false } }, y: { ticks: { color: "#5c6562", stepSize: 1 }, beginAtZero: true } },
+      },
+    });
+    chartInstances.push(barMethods);
+  }
+}
+
+function fmtInrDash(n) {
+  return `₹ ${round2(Number(n) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+}
+
+function buildDrillKpiStrip(items) {
+  return `<div class="drill-kpi-strip">${items
+    .map(
+      (it) => `<div class="drill-kpi-card${it.tone ? ` is-${it.tone}` : ""}">
+        <span class="drill-kpi-label">${escapeHtml(it.label)}</span>
+        <strong class="drill-kpi-value">${escapeHtml(it.value)}</strong>
+      </div>`
+    )
+    .join("")}</div>`;
+}
+
+function buildInvoiceDrillRows(invs) {
+  if (!invs.length) return `<p class="muted small">No invoices found for this selection.</p>`;
+  const sorted = [...invs].sort((a, b) => {
+    const da = invToDateObj(a.date)?.getTime() || 0;
+    const db = invToDateObj(b.date)?.getTime() || 0;
+    return db - da;
   });
-  chartInstances.push(barMethods);
+  return `<div class="dashboard-detail-scroll"><table class="dashboard-detail-table">
+    <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th class="num">Total</th><th class="num">Due</th><th>Status</th><th></th></tr></thead>
+    <tbody>${sorted
+      .map((inv) => {
+        const tot = round2(Number(inv.total) || 0);
+        const paid = round2(Number(inv.amountPaidOnInvoice) || 0);
+        const due = round2(Math.max(0, tot - paid));
+        const st = String(inv.paymentStatus || "unpaid").toLowerCase();
+        const waUrl = buildWhatsAppInvoiceShareUrl({
+          phone: inv.buyerPhone || "",
+          customerName: inv.customerName || "",
+          businessName: inv.sellerName || "",
+          invoiceNumber: inv.invoiceNumber || inv.id,
+          invoiceDate: formatInvoiceDate(inv.date),
+          total: tot,
+          balanceDue: due,
+          upiId: inv.sellerUpiId || "",
+        });
+        return `<tr class="drill-row">
+          <td><a class="text-link" data-close-dash-modal href="#/invoice/${encodeURIComponent(inv.id)}"><strong>${escapeHtml(inv.invoiceNumber || inv.id)}</strong></a></td>
+          <td>${escapeHtml(formatInvoiceDate(inv.date))}</td>
+          <td>${escapeHtml(inv.customerName || "—")}</td>
+          <td class="num">${fmtInrDash(tot)}</td>
+          <td class="num">${fmtInrDash(due)}</td>
+          <td><span class="history-inv-status history-inv-status--${st === "paid" ? "paid" : st === "partial" ? "partial" : "unpaid"}">${escapeHtml(st)}</span></td>
+          <td class="drill-row-actions">
+            <a class="chip-action-btn" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" title="Share on WhatsApp">Share</a>
+            <a class="chip-action-btn" data-close-dash-modal href="#/invoice/${encodeURIComponent(inv.id)}">Open ↗</a>
+          </td>
+        </tr>`;
+      })
+      .join("")}</tbody></table></div>`;
+}
+
+function rerouteToHistoryWithStatus(statusVal) {
+  closeDashboardDetail();
+  try {
+    sessionStorage.setItem("easybilling_pending_hist_status", statusVal || "");
+  } catch (_) {}
+  window.location.hash = "#/history";
+}
+
+function rerouteToHistoryWithQuery(q) {
+  closeDashboardDetail();
+  try {
+    sessionStorage.setItem("easybilling_pending_hist_q", q || "");
+  } catch (_) {}
+  window.location.hash = "#/history";
 }
 
 function buildDetailTable(key, a) {
@@ -545,19 +935,64 @@ function buildDetailTable(key, a) {
         <tr><td>Partial</td><td class="num">${fmt(pa.partial)}</td><td class="num">${t ? ((100 * pa.partial) / t).toFixed(1) : 0}%</td></tr>
       </tbody></table>`;
     }
-    case "monthly":
-      return `<table class="dashboard-detail-table"><thead><tr><th>Month</th><th class="num">Revenue (₹)</th></tr></thead><tbody>${a.monthly.labels
-        .map((lab, i) => `<tr><td>${escapeHtml(lab)}</td><td class="num">${fmt(a.monthly.revenue[i])}</td></tr>`)
+    case "monthly": {
+      const mw = a.monthlyWindow;
+      return `<p class="muted small drill-hint">Click any month below to inspect its invoices, payments &amp; GST breakdown.</p>
+      <table class="dashboard-detail-table"><thead><tr><th>Month</th><th class="num">Invoices</th><th class="num">Billed</th><th class="num">Collected</th><th class="num">Due</th><th></th></tr></thead><tbody>${mw.labels
+        .map((lab, i) => {
+          const due = round2(Math.max(0, mw.billed[i] - mw.collected[i]));
+          return `<tr class="drill-row-clickable" data-drill-month="${escapeHtml(mw.keys[i])}" data-drill-label="${escapeHtml(lab)}">
+            <td><strong>${escapeHtml(lab)}</strong></td>
+            <td class="num">${mw.counts[i]}</td>
+            <td class="num">${fmt(mw.billed[i])}</td>
+            <td class="num">${fmt(mw.collected[i])}</td>
+            <td class="num">${fmt(due)}</td>
+            <td class="num drill-chevron">›</td>
+          </tr>`;
+        })
         .join("")}</tbody></table>`;
-    case "daily":
-      return `<table class="dashboard-detail-table"><thead><tr><th>Day (dd/mm)</th><th class="num">Revenue (₹)</th></tr></thead><tbody>${a.daily.labels
-        .map((lab, i) => `<tr><td>${escapeHtml(lab)}</td><td class="num">${fmt(a.daily.revenue[i])}</td></tr>`)
-        .join("")}</tbody></table><p class="muted small">Last 30 days from today.</p>`;
+    }
+    case "daily": {
+      const dw = a.dailyWindow;
+      return `<p class="muted small drill-hint">Click any date below to inspect invoices created that day.</p>
+      <table class="dashboard-detail-table"><thead><tr><th>Date</th><th class="num">Invoices</th><th class="num">Revenue (₹)</th><th></th></tr></thead><tbody>${dw.labels
+        .map(
+          (lab, i) => `<tr class="drill-row-clickable" data-drill-day="${escapeHtml(dw.keys[i])}" data-drill-label="${escapeHtml(lab)}">
+            <td><strong>${escapeHtml(lab)}</strong></td>
+            <td class="num">${dw.counts[i]}</td>
+            <td class="num">${fmt(dw.revenue[i])}</td>
+            <td class="num drill-chevron">›</td>
+          </tr>`
+        )
+        .join("")}</tbody></table>`;
+    }
+    case "aging": {
+      const buckets = a.aging?.buckets || [];
+      return `<p class="muted small drill-hint">Click an overdue bucket to view parties &amp; send WhatsApp reminders.</p>
+      <table class="dashboard-detail-table"><thead><tr><th>Bucket</th><th class="num">Invoices</th><th class="num">Overdue (₹)</th><th></th></tr></thead><tbody>${buckets
+        .map(
+          (b) => `<tr class="drill-row-clickable" data-drill-bucket="${escapeHtml(b.key)}" data-drill-label="${escapeHtml(b.label)}">
+            <td><strong>${escapeHtml(b.label)}</strong></td>
+            <td class="num">${b.count}</td>
+            <td class="num">${fmt(b.amount)}</td>
+            <td class="num drill-chevron">›</td>
+          </tr>`
+        )
+        .join("")}</tbody></table>`;
+    }
     case "customers":
-      return `<table class="dashboard-detail-table"><thead><tr><th>Customer</th><th class="num">Invoices</th><th class="num">Billed (₹)</th></tr></thead><tbody>${a.topCustomers
+      return `<table class="dashboard-detail-table"><thead><tr><th>Customer</th><th class="num">Invoices</th><th class="num">Billed (₹)</th><th>Actions</th></tr></thead><tbody>${a.topCustomers
         .map(
           (r) =>
-            `<tr><td>${escapeHtml(r.name)}</td><td class="num">${r.count}</td><td class="num">${fmt(r.total)}</td></tr>`
+            `<tr>
+              <td><strong>${escapeHtml(r.name)}</strong></td>
+              <td class="num">${r.count}</td>
+              <td class="num">${fmt(r.total)}</td>
+              <td class="drill-row-actions">
+                <button type="button" class="chip-action-btn" data-reroute-query="${escapeHtml(r.name)}">Invoices ↗</button>
+                ${r.key && !String(r.key).startsWith("_") ? `<a class="chip-action-btn" data-close-dash-modal href="#/create?customer=${encodeURIComponent(r.key)}">+ Bill</a>` : ""}
+              </td>
+            </tr>`
         )
         .join("")}</tbody></table>`;
     case "tax":
@@ -580,14 +1015,15 @@ const detailTitles = {
   kpis: "Key metrics — full breakdown",
   "payment-count": "Payment status — invoice counts",
   "payment-amount": "Payment status — revenue split",
-  monthly: "Monthly revenue — detail",
+  monthly: "Revenue vs Collections (monthly)",
   daily: "Daily revenue — detail",
+  aging: "Receivables aging — overdue breakdown",
   customers: "Customers — billed totals",
   tax: "GST (CGST / SGST / IGST) — detail",
   methods: "Payment methods — detail",
 };
 
-function openDashboardDetail(key) {
+function openDashboardDetail(key, drill = null) {
   if (!lastAnalytics || !Chart) return;
   const modal = document.getElementById("dashboard-detail-modal");
   const titleEl = document.getElementById("dashboard-detail-title");
@@ -595,30 +1031,135 @@ function openDashboardDetail(key) {
   if (!modal || !titleEl || !bodyEl) return;
 
   const titleTextEl = document.getElementById("dashboard-detail-title-text");
+  const a = lastAnalytics;
+
+  if (modalChart) {
+    try { modalChart.destroy(); } catch (_) {}
+    modalChart = null;
+  }
+
+  // Deep Level-2 Drill-down: Month -> exact invoices, collections, GST split
+  if (key === "monthly" && drill?.drillMonthKey) {
+    const mKey = drill.drillMonthKey;
+    const mLabel = drill.drillMonthLabel || mKey;
+    const mInvs = lastScopedInvoices.filter((inv) => {
+      const d = invToDateObj(inv.date);
+      return d && `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` === mKey;
+    });
+    const mBilled = round2(mInvs.reduce((s, x) => s + (Number(x.total) || 0), 0));
+    const mPaid = round2(mInvs.reduce((s, x) => s + (Number(x.amountPaidOnInvoice) || 0), 0));
+    const mDue = round2(Math.max(0, mBilled - mPaid));
+    if (titleTextEl) titleTextEl.textContent = `Month detail · ${mLabel}`;
+    bodyEl.innerHTML = `
+      <div class="drill-nav-bar">
+        <button type="button" class="btn btn-secondary btn-small" id="btn-drill-back-monthly">← All months</button>
+        <a href="#/history" class="btn btn-ghost btn-small" data-close-dash-modal>Open Invoice Register ↗</a>
+      </div>
+      ${buildDrillKpiStrip([
+        { label: "Total billed", value: fmtInrDash(mBilled) },
+        { label: "Collected", value: fmtInrDash(mPaid), tone: "good" },
+        { label: "Pending due", value: fmtInrDash(mDue), tone: mDue > 0 ? "warn" : "" },
+        { label: "Invoices", value: String(mInvs.length) },
+      ])}
+      ${buildInvoiceDrillRows(mInvs)}`;
+    bodyEl.querySelector("#btn-drill-back-monthly")?.addEventListener("click", () => openDashboardDetail("monthly"));
+    modal.classList.remove("hidden");
+    modal.setAttribute("aria-hidden", "false");
+    bindDrillBodyLinks(bodyEl);
+    return;
+  }
+
+  // Deep Level-2 Drill-down: Date -> exact day invoices
+  if (key === "daily" && drill?.drillDayKey) {
+    const dKey = drill.drillDayKey;
+    const dLabel = drill.drillDayLabel || dKey;
+    const dInvs = lastScopedInvoices.filter((inv) => {
+      const d = invToDateObj(inv.date);
+      return d && localYmdDash(d) === dKey;
+    });
+    const dBilled = round2(dInvs.reduce((s, x) => s + (Number(x.total) || 0), 0));
+    const dPaid = round2(dInvs.reduce((s, x) => s + (Number(x.amountPaidOnInvoice) || 0), 0));
+    const dDue = round2(Math.max(0, dBilled - dPaid));
+    if (titleTextEl) titleTextEl.textContent = `Day detail · ${dLabel}`;
+    bodyEl.innerHTML = `
+      <div class="drill-nav-bar">
+        <button type="button" class="btn btn-secondary btn-small" id="btn-drill-back-daily">← Back to 30 days</button>
+        <a href="#/history" class="btn btn-ghost btn-small" data-close-dash-modal>Open Invoice Register ↗</a>
+      </div>
+      ${buildDrillKpiStrip([
+        { label: "Day billed", value: fmtInrDash(dBilled) },
+        { label: "Collected", value: fmtInrDash(dPaid), tone: "good" },
+        { label: "Pending due", value: fmtInrDash(dDue), tone: dDue > 0 ? "warn" : "" },
+        { label: "Invoices", value: String(dInvs.length) },
+      ])}
+      ${buildInvoiceDrillRows(dInvs)}`;
+    bodyEl.querySelector("#btn-drill-back-daily")?.addEventListener("click", () => openDashboardDetail("daily"));
+    modal.classList.remove("hidden");
+    modal.setAttribute("aria-hidden", "false");
+    bindDrillBodyLinks(bodyEl);
+    return;
+  }
+
+  // Deep Level-2 Drill-down: Aging Bucket -> overdue invoices + WhatsApp reminder
+  if (key === "aging" && drill?.drillBucketKey) {
+    const bKey = drill.drillBucketKey;
+    const bLabel = drill.drillBucketLabel || bKey;
+    const rows = (a.aging?.overdueInvoices || []).filter((x) => x.bucketKey === bKey);
+    const ids = new Set(rows.map((r) => r.id));
+    const matched = lastScopedInvoices.filter((inv) => ids.has(inv.id));
+    const totalDue = round2(rows.reduce((s, r) => s + r.due, 0));
+    if (titleTextEl) titleTextEl.textContent = `Overdue · ${bLabel}`;
+    bodyEl.innerHTML = `
+      <div class="drill-nav-bar">
+        <button type="button" class="btn btn-secondary btn-small" id="btn-drill-back-aging">← All buckets</button>
+        <a href="#/reports" class="btn btn-ghost btn-small" data-close-dash-modal>Open Reports ↗</a>
+      </div>
+      ${buildDrillKpiStrip([
+        { label: "Overdue total", value: fmtInrDash(totalDue), tone: "warn" },
+        { label: "Overdue invoices", value: String(rows.length) },
+      ])}
+      ${buildInvoiceDrillRows(matched)}`;
+    bodyEl.querySelector("#btn-drill-back-aging")?.addEventListener("click", () => openDashboardDetail("aging"));
+    modal.classList.remove("hidden");
+    modal.setAttribute("aria-hidden", "false");
+    bindDrillBodyLinks(bodyEl);
+    return;
+  }
+
   const label = detailTitles[key] || "Details";
   if (titleTextEl) titleTextEl.textContent = label;
   else titleEl.textContent = label;
 
-  if (modalChart) {
-    try {
-      modalChart.destroy();
-    } catch (_) {}
-    modalChart = null;
-  }
+  const kpiStripHtml = buildDrillKpiStrip([
+    { label: "Total billed", value: fmtInrDash(a.kpis.totalBilled) },
+    { label: "Collected", value: fmtInrDash(a.kpis.totalCollected), tone: "good" },
+    { label: "Outstanding", value: fmtInrDash(a.kpis.outstanding), tone: a.kpis.outstanding > 0 ? "warn" : "" },
+    { label: "Invoices", value: String(a.kpis.invoiceCount) },
+  ]);
+
+  const rerouteStrip = `<div class="drill-nav-bar">
+    <span class="muted small">Interactive breakdown</span>
+    <div class="drill-reroute-btns">
+      ${key === "payment-count" || key === "payment-amount" ? `<button type="button" class="chip-action-btn" data-reroute-status="unpaid">Unpaid ↗</button><button type="button" class="chip-action-btn" data-reroute-status="partial">Partial ↗</button><button type="button" class="chip-action-btn" data-reroute-status="paid">Paid ↗</button>` : ""}
+      ${key === "tax" ? `<a href="#/reports" class="chip-action-btn" data-close-dash-modal>GSTR-1 &amp; 3B Reports ↗</a>` : ""}
+      <a href="#/history" class="chip-action-btn" data-close-dash-modal>Invoice Register ↗</a>
+    </div>
+  </div>`;
 
   if (key === "kpis") {
-    bodyEl.innerHTML = `<div class="dashboard-detail-scroll">${buildDetailTable("kpis", lastAnalytics)}</div>`;
+    bodyEl.innerHTML = `${kpiStripHtml}${rerouteStrip}<div class="dashboard-detail-scroll">${buildDetailTable("kpis", lastAnalytics)}</div>`;
     modal.classList.remove("hidden");
     modal.setAttribute("aria-hidden", "false");
+    bindDrillBodyLinks(bodyEl);
     return;
   }
 
-  bodyEl.innerHTML = `<div class="dashboard-detail-chart-wrap"><canvas id="dashboard-detail-canvas-inner"></canvas></div><div class="dashboard-detail-scroll">${buildDetailTable(key, lastAnalytics)}</div>`;
+  bodyEl.innerHTML = `${kpiStripHtml}${rerouteStrip}<div class="dashboard-detail-chart-wrap"><canvas id="dashboard-detail-canvas-inner"></canvas></div><div class="dashboard-detail-scroll">${buildDetailTable(key, lastAnalytics)}</div>`;
+  bindDrillBodyLinks(bodyEl);
 
   const inner = document.getElementById("dashboard-detail-canvas-inner");
   if (!inner) return;
 
-  const a = lastAnalytics;
   const palette = ["#1a5f4a", "#2d8a6e", "#4a9d7e", "#0d6e4d", "#f59e0b", "#b42318"];
 
   if (key === "payment-count") {
@@ -642,26 +1183,39 @@ function openDashboardDetail(key) {
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
     });
   } else if (key === "monthly") {
+    const mw = a.monthlyWindow;
     modalChart = new Chart(inner, {
       type: "bar",
       data: {
-        labels: a.monthly.labels,
-        datasets: [{ label: "Revenue", data: a.monthly.revenue, backgroundColor: palette[0], borderRadius: 4 }],
+        labels: mw.labels,
+        datasets: [
+          { label: "Billed (₹)", data: mw.billed, backgroundColor: palette[0], borderRadius: 4 },
+          { label: "Collected (₹)", data: mw.collected, backgroundColor: "#34d399", borderRadius: 4 },
+        ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom" } },
         scales: { y: { beginAtZero: true } },
+        onClick: (_evt, els) => {
+          if (els?.length) {
+            const idx = els[0].index;
+            openDashboardDetail("monthly", { drillMonthKey: mw.keys[idx], drillMonthLabel: mw.labels[idx] });
+          }
+        },
       },
     });
   } else if (key === "daily") {
+    const dw = a.dailyWindow;
     modalChart = new Chart(inner, {
       type: "line",
       data: {
-        labels: a.daily.labels,
+        labels: dw.labels,
         datasets: [
           {
-            data: a.daily.revenue,
+            label: "Revenue (₹)",
+            data: dw.revenue,
             borderColor: palette[1],
             backgroundColor: "rgba(45, 138, 110, 0.15)",
             fill: true,
@@ -669,7 +1223,46 @@ function openDashboardDetail(key) {
           },
         ],
       },
-      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true } },
+        onClick: (_evt, els) => {
+          if (els?.length) {
+            const idx = els[0].index;
+            openDashboardDetail("daily", { drillDayKey: dw.keys[idx], drillDayLabel: dw.labels[idx] });
+          }
+        },
+      },
+    });
+  } else if (key === "aging") {
+    const buckets = a.aging?.buckets || [];
+    modalChart = new Chart(inner, {
+      type: "bar",
+      data: {
+        labels: buckets.map((b) => b.label),
+        datasets: [
+          {
+            label: "Overdue (₹)",
+            data: buckets.map((b) => b.amount),
+            backgroundColor: [palette[2], palette[4], "#ea580c", palette[5]],
+            borderRadius: 4,
+          },
+        ],
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true } },
+        onClick: (_evt, els) => {
+          if (els?.length) {
+            const b = buckets[els[0].index];
+            if (b) openDashboardDetail("aging", { drillBucketKey: b.key, drillBucketLabel: b.label });
+          }
+        },
+      },
     });
   } else if (key === "customers") {
     const top = a.topCustomers.slice(0, 10);
@@ -775,34 +1368,28 @@ export async function mountDashboard(db, uid) {
     <div class="dashboard-toolbar">
       <div class="dashboard-toolbar-head">
         <h2 class="dashboard-section-title">Overview ${infoTipHtml(
-          `GST billing overview — revenue, receivables, payment mix, and trends. Click any card or chart for the full breakdown. Invoice metrics use the last <strong>${DASHBOARD_INVOICE_LOOKBACK_MONTHS}</strong> months; customer outstanding is live from your directory. Open <a href="#/history">Invoice register</a> for the full list. More in <a href="#/help/help-dashboard">Help</a>.`,
+          `Interactive GST billing overview — click any chart, bar, month, or date to drill deeper and jump straight into invoices. Invoice metrics use the last <strong>${DASHBOARD_INVOICE_LOOKBACK_MONTHS}</strong> months; customer outstanding is live.`,
           { label: "About this dashboard" }
         )}</h2>
       </div>
       <div class="btn-row wrap">
-        <a class="btn btn-primary" href="#/create">New GST invoice</a>
-        <a class="btn btn-secondary" href="#/quick-orders">Quick order</a>
-        <a class="btn btn-secondary" href="#/customers">Customers</a>
-        <a class="btn btn-secondary" href="#/history">Invoice register</a>
-        <a class="btn btn-secondary" href="#/settings">Business settings</a>
+        <label class="dashboard-fy-inline">
+          <span class="visually-hidden">Account period (India FY)</span>
+          <select id="dashboard-account-period" autocomplete="off">${fyOpts}</select>
+        </label>
+        <button type="button" class="btn btn-secondary btn-small" id="btn-dash-customize">Customize graphs</button>
+        <a class="btn btn-primary btn-small" href="#/create">+ New invoice</a>
       </div>
     </div>
 
-    <div class="dashboard-fy-bar card">
-      <label class="dashboard-fy-label">
-        <span class="dashboard-fy-label-row">Account period (India FY) ${infoTipHtml(
-          `Optional: limit KPIs and charts to one financial year (Apr–Mar). Same rule as the invoice number suffix. Data is still only the last <strong>${DASHBOARD_INVOICE_LOOKBACK_MONTHS}</strong> months of invoices.`,
-          { label: "About account period filter" }
-        )}</span>
-        <select id="dashboard-account-period" autocomplete="off">${fyOpts}</select>
-      </label>
-    </div>
+    <div id="dash-customize-host">${buildCustomizeDashboardHtml()}</div>
 
     <div class="dashboard-kpi-strip" data-dashboard-detail="kpis" role="button" tabindex="0" title="Click for full metrics"></div>
 
     <div id="dashboard-charts-slot" class="dashboard-charts dashboard-charts--empty"></div>
   `;
 
+  bindCustomizePanel(root);
   paintDashboardAnalytics(root);
 
   if (!root.dataset.dashboardFyChangeBound) {
@@ -816,6 +1403,28 @@ export async function mountDashboard(db, uid) {
 
   root.onclick = (e) => {
     if (e.target.closest(".info-tip")) return;
+    if (e.target.closest("#btn-dash-customize")) {
+      root.querySelector("#dash-customize-panel")?.classList.toggle("hidden");
+      return;
+    }
+    const shiftM = e.target.closest("[data-shift-monthly]");
+    if (shiftM) {
+      e.preventDefault();
+      e.stopPropagation();
+      const delta = Number(shiftM.getAttribute("data-shift-monthly")) || 0;
+      monthlyWindowOffset = Math.min(0, monthlyWindowOffset + delta);
+      paintDashboardAnalytics(root);
+      return;
+    }
+    const shiftD = e.target.closest("[data-shift-daily]");
+    if (shiftD) {
+      e.preventDefault();
+      e.stopPropagation();
+      const delta = Number(shiftD.getAttribute("data-shift-daily")) || 0;
+      dailyWindowOffset = Math.min(0, dailyWindowOffset + delta);
+      paintDashboardAnalytics(root);
+      return;
+    }
     const dismiss = e.target.closest(".dashboard-qo-dismiss");
     if (dismiss) {
       e.preventDefault();

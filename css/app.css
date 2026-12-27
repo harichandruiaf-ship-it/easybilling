@@ -9243,3 +9243,276 @@ a.nav-profile-dropdown-item {
     border-color: var(--primary);
   }
 }
+
+/* ============================================================
+ * v2.1.0: Interactive Dashboard, Prev/Next Window Controls,
+ * Customize Panel, Deep Drill-Downs, Customer Avatars & Pills
+ * ============================================================ */
+
+.dashboard-fy-inline select {
+  min-height: 34px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.86rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dash-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.dash-card-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.dash-card-explore {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: rgba(26, 95, 74, 0.08);
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+}
+
+[data-theme="dark"] .dash-card-explore {
+  background: rgba(52, 160, 126, 0.16);
+}
+
+.dash-win-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 4px;
+}
+
+.dash-win-btn {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dash-win-btn:hover:not(:disabled) {
+  background: var(--surface);
+  color: var(--primary);
+}
+
+.dash-win-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.dash-win-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  padding: 0 2px;
+}
+
+.dashboard-chart-card {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.dashboard-chart-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(26, 95, 74, 0.32);
+  box-shadow: 0 8px 24px rgba(15, 23, 20, 0.08);
+}
+
+/* Customize Dashboard Drawer Panel */
+.dash-customize-panel {
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+}
+
+.dash-customize-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.dash-customize-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.5rem;
+}
+
+.dash-customize-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.dash-customize-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+.dash-customize-order {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* Deep Drill-Down Modal KPI Strip, Breadcrumb Bar & Clickable Rows */
+.drill-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+
+.drill-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.drill-kpi-card.is-good {
+  border-color: rgba(13, 110, 77, 0.35);
+  background: rgba(13, 110, 77, 0.06);
+}
+
+.drill-kpi-card.is-warn {
+  border-color: rgba(180, 35, 24, 0.35);
+  background: rgba(180, 35, 24, 0.06);
+}
+
+.drill-kpi-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.drill-kpi-value {
+  font-size: 1.02rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.drill-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.drill-reroute-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.drill-hint {
+  margin: 0 0 0.45rem;
+}
+
+.drill-row-clickable {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.drill-row-clickable:hover td {
+  background: rgba(26, 95, 74, 0.07);
+}
+
+.drill-chevron {
+  font-size: 1.15rem;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.drill-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  white-space: nowrap;
+}
+
+/* Customer Card Avatar Header & GSTIN Badge */
+.customer-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+.customer-card-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.cust-gstin-pill {
+  display: inline-block;
+  margin-left: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+/* History Segmented Status Pills */
+.history-status-pills {
+  margin: 0.5rem 0 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .dash-win-label {
+    font-size: 0.68rem;
+  }
+
+  .history-status-pills {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+
+  .history-status-pills .segmented-btn {
+    white-space: nowrap;
+  }
+}

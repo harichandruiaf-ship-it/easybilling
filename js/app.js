@@ -54,7 +54,7 @@ import {
   isValidUpiId,
 } from "./gst-helpers.js";
 import { compressImageFileToDataUrl } from "./branding-media.js";
-import { syncAllUserAvatars } from "./avatar-ui.js";
+import { syncAllUserAvatars, getInitials, pickAvatarColor } from "./avatar-ui.js";
 import { setupSettingsTabs } from "./settings-tabs.js";
 import {
   renderInvoiceDocument,
@@ -3386,6 +3386,34 @@ function renderCustomerInvoicesModalTable() {
     const tdWhen = document.createElement("td");
     tdWhen.className = "cust-inv-saved-at";
     tdWhen.textContent = formatInvoiceLastSavedForCustomerList(inv);
+    const tdAct = document.createElement("td");
+    tdAct.className = "drill-row-actions";
+    if (!inv.isDeleted) {
+      const waA = document.createElement("a");
+      waA.className = "chip-action-btn";
+      waA.target = "_blank";
+      waA.rel = "noopener noreferrer";
+      waA.href = buildWhatsAppInvoiceShareUrl({
+        phone: inv.buyerPhone || "",
+        customerName: inv.customerName || "",
+        businessName: inv.sellerName || "",
+        invoiceNumber: inv.invoiceNumber || inv.id,
+        invoiceDate: formatInvoiceDate(inv.date),
+        total: invoiceTotal,
+        balanceDue: Math.max(0, balanceAmount),
+        upiId: inv.sellerUpiId || "",
+      });
+      waA.textContent = "WhatsApp";
+      tdAct.appendChild(waA);
+    }
+    const openA = document.createElement("a");
+    openA.className = "chip-action-btn";
+    openA.href = inv.isDeleted
+      ? `#/invoice-deleted/${encodeURIComponent(inv.id)}`
+      : `#/invoice/${encodeURIComponent(inv.id)}`;
+    openA.textContent = "Open ↗";
+    openA.addEventListener("click", () => closeCustomerInvoicesModal());
+    tdAct.appendChild(openA);
     tr.appendChild(tdNum);
     tr.appendChild(tdDoc);
     tr.appendChild(tdInvAmt);
@@ -3394,6 +3422,7 @@ function renderCustomerInvoicesModalTable() {
     tr.appendChild(tdStatus);
     tr.appendChild(tdDetail);
     tr.appendChild(tdWhen);
+    tr.appendChild(tdAct);
     tbody.appendChild(tr);
   }
   mountPaginationBar(pagEl, {
@@ -3491,9 +3520,17 @@ function renderCustomersListFromCache() {
     const addr = escapeHtml((row.address || "").slice(0, 80));
     const ob = round2(Number(row.outstandingBalance) || 0);
     const custName = row.name || "";
+    const custInitials = escapeHtml(getInitials(custName, row.phone || ""));
+    const custBg = pickAvatarColor(row.id || custName);
+    const gstBadge = row.gstin ? `<span class="cust-gstin-pill">${escapeHtml(row.gstin)}</span>` : "";
     li.innerHTML = `<div class="customer-card">
-      <strong><a href="#/create?customer=${encodeURIComponent(row.id)}" class="customer-name-link">${escapeHtml(custName)}</a></strong>
-      <div class="meta">${phone} · ${addr}${(row.address || "").length > 80 ? "…" : ""}</div>
+      <div class="customer-card-head">
+        <span class="eb-avatar eb-avatar--md" style="background:${custBg}" aria-hidden="true">${custInitials}</span>
+        <div class="customer-card-title-wrap">
+          <strong><a href="#/create?customer=${encodeURIComponent(row.id)}" class="customer-name-link">${escapeHtml(custName)}</a></strong>
+          <div class="meta">${phone}${phone && addr ? " · " : ""}${addr}${(row.address || "").length > 80 ? "…" : ""} ${gstBadge}</div>
+        </div>
+      </div>
       <div class="meta customer-outstanding-line"><span class="customer-outstanding-label">Outstanding:</span> <span class="customer-outstanding-value">₹ ${ob.toFixed(2)}</span></div>
       <div class="btn-row customer-card-actions">
         <a class="btn btn-secondary btn-small" href="#/create?customer=${encodeURIComponent(row.id)}">Use in invoice</a>
@@ -5412,7 +5449,43 @@ setupCustomerEditModal();
 setupCustomerPaymentModal();
 setupCustomerInvoicesModal();
 setupAccountMenu();
+function setupHistoryStatusPills() {
+  const wrap = document.getElementById("hist-status-pills");
+  const sel = document.getElementById("hist-payment-status");
+  if (!wrap || !sel) return;
+  const syncActive = () => {
+    const cur = sel.value || "";
+    wrap.querySelectorAll("[data-hist-status-pill]").forEach((btn) => {
+      const val = btn.getAttribute("data-hist-status-pill") || "";
+      btn.classList.toggle("is-active", val === cur);
+    });
+  };
+  wrap.addEventListener("click", (e) => {
+    const btn = e.target.closest?.("[data-hist-status-pill]");
+    if (!btn) return;
+    sel.value = btn.getAttribute("data-hist-status-pill") || "";
+    syncActive();
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+    document.getElementById("btn-history-apply")?.click();
+  });
+  sel.addEventListener("change", syncActive);
+  // Apply pending reroutes from Dashboard drill-downs
+  window.addEventListener("hashchange", () => {
+    if (!window.location.hash.startsWith("#/history")) return;
+    try {
+      const pendingStatus = sessionStorage.getItem("easybilling_pending_hist_status");
+      if (pendingStatus !== null) {
+        sessionStorage.removeItem("easybilling_pending_hist_status");
+        sel.value = pendingStatus;
+        syncActive();
+        setTimeout(() => document.getElementById("btn-history-apply")?.click(), 180);
+      }
+    } catch (_) {}
+  });
+}
+
 setupHistoryBulkDownload();
+setupHistoryStatusPills();
 setupQuickOrdersPage();
 globalSearchApi = setupGlobalSearch({
   getDb: () => db,

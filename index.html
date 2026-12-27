@@ -169,7 +169,7 @@
               <button type="button" class="nav-profile-dropdown-item" id="nav-profile-theme" role="menuitem">Toggle dark / light mode</button>
               <div class="export-menu-divider"></div>
               <a href="#/help" class="nav-profile-dropdown-item" role="menuitem">Help centre</a>
-              <a href="#/about" class="nav-profile-dropdown-item" role="menuitem">About (v2.0.0)</a>
+              <a href="#/about" class="nav-profile-dropdown-item" role="menuitem">About (v2.1.0)</a>
               <div class="export-menu-divider"></div>
               <button type="button" class="nav-profile-dropdown-item nav-profile-dropdown-item--danger" id="btn-nav-signout" role="menuitem">Sign out</button>
             </div>
@@ -1743,6 +1743,7 @@
                 <th>Status</th>
                 <th>Details</th>
                 <th>Last saved</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="customer-invoices-modal-tbody"></tbody>
@@ -1791,6 +1792,13 @@
               aria-label="Search invoices"
             />
           </label>
+        </div>
+        <div class="segmented-control history-status-pills" id="hist-status-pills" role="group" aria-label="Quick status filter">
+          <button type="button" class="segmented-btn is-active" data-hist-status-pill="">All</button>
+          <button type="button" class="segmented-btn" data-hist-status-pill="unpaid">Unpaid</button>
+          <button type="button" class="segmented-btn" data-hist-status-pill="partial">Partial</button>
+          <button type="button" class="segmented-btn" data-hist-status-pill="paid">Paid</button>
+          <button type="button" class="segmented-btn" data-hist-status-pill="__deleted__">Deleted</button>
         </div>
         <div class="history-filters-head">
           <h2 class="history-filters-heading">
@@ -2041,7 +2049,7 @@
             GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.
           </p>
           <p class="app-footer-meta muted small">
-            App version <span id="footer-app-version">2.0.0</span>
+            App version <span id="footer-app-version">2.1.0</span>
           </p>
         </div>
 
