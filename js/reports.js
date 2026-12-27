@@ -12,6 +12,15 @@ import {
 } from "./invoices.js";
 import { buildGstr1Payload, gstr1ToCsv } from "./gst-helpers.js";
 import {
+  computeReceivablesAging,
+  buildPartyLedgerRows,
+  partyLedgerToCsv,
+} from "./aging-and-ledger.js";
+import { listDeletedInvoicesForUser } from "./invoices.js";
+import { listMoneyTransactionsForCustomer } from "./payments.js";
+import { listOpenQuickOrders } from "./quick-orders.js";
+import { listItems } from "./items.js";
+import {
   getPeriodBounds,
   filterInvoicesForReport,
   computeReportAnalytics,
@@ -31,6 +40,8 @@ let chartsByKey = {};
 let cacheInvoices = null;
 let cacheCustomers = null;
 let cacheSettings = null;
+let lastMountDb = null;
+let lastMountUid = null;
 let filtersWired = false;
 
 /** Snapshot for PDF / CSV (set after each successful generate). */
@@ -245,6 +256,14 @@ function wireFiltersOnce() {
     }
   });
 
+  document.getElementById("report-download-ledger-csv")?.addEventListener("click", () => {
+    void downloadPartyLedgerCsv();
+  });
+
+  document.getElementById("report-download-backup-json")?.addEventListener("click", () => {
+    void downloadFullBackupJson();
+  });
+
   filtersWired = true;
   syncCustomRangeVisibility();
 }
@@ -370,6 +389,21 @@ async function renderReportBody(invoices, customers, settings) {
         <div class="report-chart-card report-chart-card--wide">
           <div class="report-chart-inner report-chart-inner--tall"><canvas id="report-canvas-methods"></canvas></div>
         </div>
+      </div>
+    </div>
+
+    <div class="card report-aging-card">
+      <h3 class="h3-small">Receivables aging (active unpaid &amp; partial invoices)</h3>
+      <div class="aging-grid">
+        ${computeReceivablesAging(filtered)
+          .buckets.map(
+            (b) => `<div class="aging-bucket${b.key === "90_plus" && b.amount > 0 ? " aging-bucket--warn" : ""}">
+              <span class="aging-bucket-label">${escapeHtml(b.label)}</span>
+              <strong class="aging-bucket-amount">${escapeHtml(fmtInr(b.amount))}</strong>
+              <span class="aging-bucket-count muted small">${b.count} invoice${b.count === 1 ? "" : "s"}</span>
+            </div>`
+          )
+          .join("")}
       </div>
     </div>
 
@@ -1032,6 +1066,8 @@ export async function mountReports(db, uid) {
   cacheInvoices = invoices;
   cacheCustomers = customers;
   cacheSettings = settings;
+  lastMountDb = db;
+  lastMountUid = uid;
 
   populateCustomerSelect(customers);
   populateReportAccountPeriodSelect();
@@ -1084,11 +1120,84 @@ function downloadGstr1(format) {
   );
 }
 
+async function downloadPartyLedgerCsv() {
+  if (!lastMountDb || !lastMountUid) {
+    showToast("Generate a report first.", { type: "error" });
+    return;
+  }
+  const custId = String(document.getElementById("report-customer")?.value || "").trim();
+  if (!custId) {
+    showToast("Select a specific customer in Filters above to export their party ledger.", { type: "info" });
+    return;
+  }
+  const customer = (cacheCustomers || []).find((c) => c.id === custId) || { id: custId, name: custId };
+  const custInvoices = (cacheInvoices || []).filter((inv) => (inv.customerId || "") === custId);
+  let transactions = [];
+  try {
+    transactions = await listMoneyTransactionsForCustomer(lastMountDb, lastMountUid, custId);
+  } catch (ex) {
+    console.warn("[ledger tx fallback]", ex);
+  }
+  const ledger = buildPartyLedgerRows({ customer, invoices: custInvoices, transactions });
+  const csv = partyLedgerToCsv({ customerName: customer.name || custId, rows: ledger.rows });
+  const safeName = String(customer.name || custId).replace(/[^a-zA-Z0-9-_]+/g, "_").slice(0, 40);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `party-ledger-${safeName}-${localYmd(new Date())}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`Party ledger exported (${ledger.rows.length} entries, closing ₹${ledger.closingBalance.toFixed(2)}).`, { type: "success" });
+}
+
+async function downloadFullBackupJson() {
+  if (!lastMountDb || !lastMountUid) {
+    showToast("Generate a report first.", { type: "error" });
+    return;
+  }
+  const db = lastMountDb;
+  const uid = lastMountUid;
+  try {
+    const [deletedInvoices, quickOrders, items] = await Promise.all([
+      listDeletedInvoicesForUser(db, uid).catch(() => []),
+      listOpenQuickOrders(db, uid).catch(() => []),
+      listItems(db, uid).catch(() => []),
+    ]);
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      app: "Easy Billing",
+      settings: cacheSettings || {},
+      customers: cacheCustomers || [],
+      invoices: cacheInvoices || [],
+      deletedInvoices,
+      quickOrders,
+      items,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `easybilling-backup-${localYmd(new Date())}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(
+      `Backup downloaded (${payload.invoices.length} invoices, ${payload.customers.length} customers, ${payload.items.length} items).`,
+      { type: "success" }
+    );
+  } catch (ex) {
+    console.error("[backup]", ex);
+    showToast(ex?.message || "Could not create backup.", { type: "error" });
+  }
+}
+
 export function clearReportsCaches() {
   destroyReportCharts();
   cacheInvoices = null;
   cacheCustomers = null;
   cacheSettings = null;
+  lastMountDb = null;
+  lastMountUid = null;
   lastExportState = null;
 }
 

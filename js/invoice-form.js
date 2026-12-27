@@ -27,7 +27,7 @@ function createRow(tbody, data = {}) {
   const safeRate = escapeAttr(Number.isFinite(Number(data.rate)) ? data.rate : 0);
   const tr = document.createElement("tr");
   tr.innerHTML = `
-    <td><input type="text" class="inv-item-name" maxlength="200" placeholder="Item" value="${escapeAttr(data.name || "")}" /></td>
+    <td><input type="text" class="inv-item-name" list="invoice-item-catalog-list" maxlength="200" placeholder="Item" value="${escapeAttr(data.name || "")}" /></td>
     <td><input type="text" class="inv-hsn" maxlength="20" placeholder="HSN" value="${escapeAttr(data.hsn || "")}" /></td>
     <td><input type="number" class="inv-qty" min="0" step="any" value="${safeQty}" /></td>
     <td><input type="text" class="inv-per" maxlength="12" placeholder="Kgs" value="${escapeAttr(data.per || "Kgs")}" /></td>

@@ -11,7 +11,27 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
-## [1.2.0] — 2026-12-27 *(Phase 2: GST Helpers, UPI Links, WhatsApp Share & GSTR-1 Export)*
+## [1.3.0] — 2026-12-27 *(Phase 3: Item Catalog UI, Receivables Aging, Party Ledger & Full Backup)*
+
+**Added**
+- **Product / Item Catalog UI** (`js/item-catalog-ui.js`, `#item-catalog-modal` in `index.html`): Add, edit, search, soft-archive, and 1-click **Use** saved items from **New invoice**, plus `<datalist id="invoice-item-catalog-list">` autocomplete on every `.inv-item-name` input (auto-fills HSN, Unit, and Rate).
+- **Receivables Aging Buckets** (`js/aging-and-ledger.js`, rendered in `#reports-root`): Live `0–30`, `31–60`, `61–90`, and `90+` days overdue cards with warning highlight for `90+` days.
+- **Party Ledger Statement CSV** (`#report-download-ledger-csv`): Chronological Dr/Cr running balance CSV per selected customer (UTF-8 BOM + CSV formula injection guard).
+- **Full Zero-Lock-In JSON Backup** (`#report-download-backup-json`): Exports `settings`, `customers`, `invoices`, `deletedInvoices`, `quickOrders`, and `items` into one timestamped `.json` file.
+- `tests/aging-and-ledger.test.mjs` — Unit tests for aging buckets, party ledger Dr/Cr running balances, and CSV formula protection.
+
+**Changed**
+- Fixed `lastMountDb` / `lastMountUid` tracking in `js/reports.js` and cleared caches cleanly on sign-out (`clearItemCatalogCache()` + `clearReportsCaches()`).
+- Pre-cached `./js/aging-and-ledger.js` and `./js/item-catalog-ui.js` in `sw.js` and bumped `CACHE_NAME` to `easy-billing-v39`.
+- Synced app version to `1.3.0` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Added: `js/aging-and-ledger.js`, `js/item-catalog-ui.js`, `tests/aging-and-ledger.test.mjs`
+- Modified: `CHANGELOG.md`, `css/app.css`, `index.html`, `js/app.js`, `js/app-version.js`, `js/invoice-form.js`, `js/reports.js`, `package.json`, `sw.js`
+
+---
+
+## [1.2.0] — 2026-12-27 *(Commit `da0fc2a` — Phase 2: GST Helpers, UPI Links, WhatsApp Share & GSTR-1 Export)*
 
 **Added**
 - `js/gst-helpers.js` — Indian GST state/UT code table (`01`–`38`), `isValidGstin`, `stateFromGstin`, `isValidUpiId`, `normalizeIndianPhone`, `buildUpiUri`, `buildWhatsAppInvoiceShareUrl` (never sends `"Balance Due"` text for paid invoices), `buildGstr1Payload` (B2B, B2CL, B2CS, HSN summary, Doc Issue summary), and `gstr1ToCsv` (UTF-8 BOM + CSV formula injection guard).

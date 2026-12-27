@@ -1,4 +1,4 @@
-const CACHE_NAME = "easy-billing-v38";
+const CACHE_NAME = "easy-billing-v39";
 const ASSETS = [
   "./index.html",
   "./manifest.json",
@@ -11,8 +11,10 @@ const ASSETS = [
   "./js/auth-guard.js",
   "./js/auth.js",
   "./js/customers.js",
+  "./js/aging-and-ledger.js",
   "./js/gst-helpers.js",
   "./js/items.js",
+  "./js/item-catalog-ui.js",
   "./js/invoices.js",
   "./js/invoice-math.js",
   "./js/payments.js",

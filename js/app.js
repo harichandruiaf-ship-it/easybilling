@@ -76,6 +76,7 @@ import {
 } from "./dashboard.js";
 import { mountAboutPage, mountHelpPage } from "./docs-pages.js";
 import { setupGlobalSearch, setGlobalSearchVisible } from "./global-search.js";
+import { setupItemCatalogUI, clearItemCatalogCache } from "./item-catalog-ui.js";
 import { setupInfoTips } from "./info-tip.js";
 import {
   getQuickOrderById,
@@ -5153,6 +5154,7 @@ function clearAllUserCaches() {
   settingsSnapshot = null;
   if (globalSearchApi) globalSearchApi.invalidate();
   clearDashboardCaches();
+  clearItemCatalogCache();
   if (reportsModule && typeof reportsModule.clearReportsCaches === "function") {
     reportsModule.clearReportsCaches();
   }
@@ -5199,6 +5201,11 @@ setupSettingsForm();
 setupSettingsHardRefresh();
 setupInfoTips();
 setupInvoiceForm();
+setupItemCatalogUI({
+  getDb: () => db,
+  getUid: () => currentUser?.uid,
+  escapeHtml,
+});
 setupInvoicePreviewModal();
 setupCustomerEditModal();
 setupCustomerPaymentModal();
