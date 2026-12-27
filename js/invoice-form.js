@@ -32,7 +32,7 @@ function createRow(tbody, data = {}) {
     <td><input type="text" class="inv-item-name" list="invoice-item-catalog-list" maxlength="200" placeholder="Item" value="${escapeAttr(data.name || "")}" /></td>
     <td><input type="text" class="inv-hsn" maxlength="20" placeholder="HSN" value="${escapeAttr(data.hsn || "")}" /></td>
     <td><input type="number" class="inv-qty" min="0" step="any" value="${safeQty}" /></td>
-    <td><input type="text" class="inv-per" maxlength="12" placeholder="Kgs" value="${escapeAttr(data.per || "Kgs")}" /></td>
+    <td><input type="text" class="inv-per" list="unit-presets-datalist" maxlength="12" placeholder="Kgs / Pcs" value="${escapeAttr(data.per || "Kgs")}" /></td>
     <td><input type="number" class="inv-rate" min="0" step="any" value="${safeRate}" /></td>
     <td class="cell-amt inv-line-amt">${lineAmount(Number(data.quantity) || 0, Number(data.rate) || 0).toFixed(2)}</td>
     <td><button type="button" class="btn-icon inv-remove" aria-label="Remove row">✕</button></td>

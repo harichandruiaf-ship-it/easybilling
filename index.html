@@ -169,7 +169,7 @@
               <button type="button" class="nav-profile-dropdown-item" id="nav-profile-theme" role="menuitem">Toggle dark / light mode</button>
               <div class="export-menu-divider"></div>
               <a href="#/help" class="nav-profile-dropdown-item" role="menuitem">Help centre</a>
-              <a href="#/about" class="nav-profile-dropdown-item" role="menuitem">About (v2.1.0)</a>
+              <a href="#/about" class="nav-profile-dropdown-item" role="menuitem">About (v2.2.0)</a>
               <div class="export-menu-divider"></div>
               <button type="button" class="nav-profile-dropdown-item nav-profile-dropdown-item--danger" id="btn-nav-signout" role="menuitem">Sign out</button>
             </div>
@@ -1318,15 +1318,21 @@
 
         <fieldset class="inv-supply-type-fieldset" aria-describedby="inv-supply-type-desc">
           <legend class="h2-small">Transaction type</legend>
-          <p class="muted small" id="inv-supply-type-desc">GST treatment for this invoice.</p>
-          <div class="inv-supply-type-options">
-            <label class="check-row inv-supply-option">
+          <p class="muted small" id="inv-supply-type-desc">Choose GST tax treatment (auto-updates tax preview below).</p>
+          <div class="inv-supply-type-options inv-supply-segmented">
+            <label class="inv-supply-pill">
               <input type="radio" name="inv-supply-type" id="inv-supply-intra" value="intra" checked />
-              Intra-state (same state) — CGST + SGST
+              <span class="inv-supply-pill-body">
+                <strong>Intra-state</strong>
+                <small>Same state · CGST + SGST</small>
+              </span>
             </label>
-            <label class="check-row inv-supply-option">
+            <label class="inv-supply-pill">
               <input type="radio" name="inv-supply-type" id="inv-supply-inter" value="inter" />
-              Inter-state (different states) — IGST only
+              <span class="inv-supply-pill-body">
+                <strong>Inter-state</strong>
+                <small>Different states · IGST only</small>
+              </span>
             </label>
           </div>
           <p class="muted small hidden" id="inv-inter-eway-hint">
@@ -1357,6 +1363,26 @@
         </div>
         <datalist id="invoice-item-catalog-list"></datalist>
         <datalist id="gst-states-datalist"></datalist>
+        <datalist id="unit-presets-datalist">
+          <option value="Kgs">Kilograms</option>
+          <option value="Gms">Grams</option>
+          <option value="Pcs">Pieces</option>
+          <option value="Nos">Numbers</option>
+          <option value="Box">Box</option>
+          <option value="Bag">Bag</option>
+          <option value="Bundle">Bundle</option>
+          <option value="Mtr">Metres</option>
+          <option value="Cm">Centimetres</option>
+          <option value="Ltr">Litres</option>
+          <option value="Ml">Millilitres</option>
+          <option value="Set">Set</option>
+          <option value="Pair">Pair</option>
+          <option value="Roll">Roll</option>
+          <option value="Sq.ft">Square feet</option>
+          <option value="Hrs">Hours</option>
+          <option value="Day">Days</option>
+          <option value="Job">Job / Service</option>
+        </datalist>
 
         <div class="totals-box" id="totals-preview">
           <div class="totals-row">
@@ -1793,19 +1819,26 @@
             />
           </label>
         </div>
-        <div class="segmented-control history-status-pills" id="hist-status-pills" role="group" aria-label="Quick status filter">
-          <button type="button" class="segmented-btn is-active" data-hist-status-pill="">All</button>
-          <button type="button" class="segmented-btn" data-hist-status-pill="unpaid">Unpaid</button>
-          <button type="button" class="segmented-btn" data-hist-status-pill="partial">Partial</button>
-          <button type="button" class="segmented-btn" data-hist-status-pill="paid">Paid</button>
-          <button type="button" class="segmented-btn" data-hist-status-pill="__deleted__">Deleted</button>
+        <div class="history-top-bar">
+          <div class="segmented-control history-status-pills" id="hist-status-pills" role="group" aria-label="Quick status filter">
+            <button type="button" class="segmented-btn is-active" data-hist-status-pill="">All</button>
+            <button type="button" class="segmented-btn" data-hist-status-pill="unpaid">Unpaid</button>
+            <button type="button" class="segmented-btn" data-hist-status-pill="partial">Partial</button>
+            <button type="button" class="segmented-btn" data-hist-status-pill="paid">Paid</button>
+            <button type="button" class="segmented-btn" data-hist-status-pill="__deleted__">Deleted</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-small" id="btn-history-toggle-filters" aria-expanded="false" aria-controls="history-advanced-collapse">
+            Advanced filters ▾
+          </button>
         </div>
+
+        <div id="history-advanced-collapse" class="history-advanced-collapse hidden">
         <div class="history-filters-head">
           <h2 class="history-filters-heading">
             <span class="history-filters-heading-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
             </span>
-            Search &amp; filters
+            More filters
           </h2>
           <label class="history-filter-mode">
             Filter mode
@@ -1928,6 +1961,7 @@
             <input type="text" id="hist-delivery-note" maxlength="120" placeholder="Contains..." autocomplete="off" />
           </label>
         </div>
+        </div>
         <div class="btn-row wrap history-filter-actions">
           <button type="submit" class="btn btn-primary" id="btn-history-apply">Apply filters</button>
           <button type="button" class="btn btn-secondary" id="btn-history-clear">Clear all</button>
@@ -2049,7 +2083,7 @@
             GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.
           </p>
           <p class="app-footer-meta muted small">
-            App version <span id="footer-app-version">2.1.0</span>
+            App version <span id="footer-app-version">2.2.0</span>
           </p>
         </div>
 
@@ -2133,7 +2167,7 @@
         <div class="inline-two">
           <label>
             Unit (Per)
-            <input type="text" id="item-cat-unit" maxlength="12" value="Kgs" placeholder="Kgs / Pcs / Nos" />
+            <input type="text" id="item-cat-unit" list="unit-presets-datalist" maxlength="12" value="Kgs" placeholder="Kgs / Pcs / Nos" />
           </label>
           <label>
             Default rate (₹)

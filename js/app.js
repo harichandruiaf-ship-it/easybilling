@@ -4136,6 +4136,7 @@ function setupThemeToggle() {
       /* ignore */
     }
     syncLabel();
+    window.dispatchEvent(new CustomEvent("eb-theme-change", { detail: { theme: next } }));
   });
 }
 
@@ -5469,6 +5470,14 @@ function setupHistoryStatusPills() {
     document.getElementById("btn-history-apply")?.click();
   });
   sel.addEventListener("change", syncActive);
+  const toggleBtn = document.getElementById("btn-history-toggle-filters");
+  const advPanel = document.getElementById("history-advanced-collapse");
+  toggleBtn?.addEventListener("click", () => {
+    if (!advPanel) return;
+    const isHidden = advPanel.classList.toggle("hidden");
+    toggleBtn.setAttribute("aria-expanded", isHidden ? "false" : "true");
+    toggleBtn.textContent = isHidden ? "Advanced filters ▾" : "Hide advanced filters ▴";
+  });
   // Apply pending reroutes from Dashboard drill-downs
   window.addEventListener("hashchange", () => {
     if (!window.location.hash.startsWith("#/history")) return;

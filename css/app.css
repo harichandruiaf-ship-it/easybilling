@@ -9516,3 +9516,276 @@ a.nav-profile-dropdown-item {
     white-space: nowrap;
   }
 }
+
+/* ============================================================
+ * v2.2.0: White Header Icons, Dark/Light Contrast Overhaul,
+ * Collapsible History Filters, Segmented Transaction Type,
+ * Fixed Full-Width Desktop Invoice & Mobile Polish
+ * ============================================================ */
+
+/* Crisp white hamburger menu & theme toggle icons on emerald header bar */
+.app-header-bar .app-menu-toggle,
+.app-header-bar .app-menu-toggle svg,
+.app-header-bar .theme-toggle-btn,
+.app-header-bar .theme-toggle-btn svg {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+.app-header-bar .app-menu-toggle:hover,
+.app-header-bar .theme-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+
+.app-header-bar .global-search-input {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.app-header-bar .global-search-input::placeholder {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.app-header-bar .global-search-icon {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Dark Mode complete contrast & readability overhaul */
+[data-theme="dark"] {
+  --bg: #0b1210;
+  --surface: #131d1a;
+  --text: #eef5f2;
+  --muted: #a6bab2;
+  --primary: #34b38b;
+  --primary-hover: #2c9a77;
+  --border: #253631;
+}
+
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] strong,
+[data-theme="dark"] label,
+[data-theme="dark"] th,
+[data-theme="dark"] td,
+[data-theme="dark"] .page-title-text,
+[data-theme="dark"] .dashboard-kpi-value,
+[data-theme="dark"] .report-kpi-value,
+[data-theme="dark"] .aging-bucket-amount {
+  color: var(--text);
+}
+
+[data-theme="dark"] .muted,
+[data-theme="dark"] .meta,
+[data-theme="dark"] .dashboard-kpi-sub,
+[data-theme="dark"] .report-filter-hint {
+  color: var(--muted);
+}
+
+[data-theme="dark"] .btn-secondary {
+  background: #1a2723;
+  color: #eef5f2;
+  border-color: #2f453e;
+}
+
+[data-theme="dark"] .btn-secondary:hover:not(:disabled) {
+  background: #22332e;
+  border-color: var(--primary);
+}
+
+[data-theme="dark"] .nav-profile-dropdown,
+[data-theme="dark"] .export-menu-popover,
+[data-theme="dark"] .info-tip-panel,
+[data-theme="dark"] .dashboard-detail-panel,
+[data-theme="dark"] .item-catalog-panel,
+[data-theme="dark"] .customer-edit-panel,
+[data-theme="dark"] .invoice-preview-panel {
+  background: #15211e;
+  color: #eef5f2;
+  border-color: #2b403a;
+}
+
+[data-theme="dark"] .nav-profile-dropdown-item,
+[data-theme="dark"] .export-menu-item {
+  color: #e6efeb;
+}
+
+[data-theme="dark"] .nav-profile-dropdown-item:hover,
+[data-theme="dark"] .export-menu-item:hover {
+  background: #1e2e2a;
+}
+
+[data-theme="dark"] .dashboard-kpi,
+[data-theme="dark"] .aging-bucket,
+[data-theme="dark"] .drill-kpi-card,
+[data-theme="dark"] .branding-upload-card,
+[data-theme="dark"] .item-catalog-row,
+[data-theme="dark"] .dash-customize-row,
+[data-theme="dark"] .totals-box,
+[data-theme="dark"] .settings-mode-bar,
+[data-theme="dark"] .mobile-bottom-nav {
+  background: #131d1a;
+  border-color: #253631;
+}
+
+[data-theme="dark"] table thead th,
+[data-theme="dark"] .dashboard-detail-table th,
+[data-theme="dark"] .report-table th,
+[data-theme="dark"] .customer-invoices-table th {
+  background: #192622;
+  color: #d8e6e0;
+  border-color: #253631;
+}
+
+[data-theme="dark"] table tbody td,
+[data-theme="dark"] .dashboard-detail-table td,
+[data-theme="dark"] .report-table td,
+[data-theme="dark"] .customer-invoices-table td {
+  border-color: #22312d;
+  color: #e6efeb;
+}
+
+[data-theme="dark"] .segmented-control {
+  background: #0d1614;
+  border-color: #253631;
+}
+
+[data-theme="dark"] .segmented-btn {
+  color: #a6bab2;
+}
+
+[data-theme="dark"] .segmented-btn.is-active {
+  background: #1d2d29;
+  color: #4dd0a7;
+}
+
+/* History clean bar + collapsible Advanced Filters */
+.history-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+
+.history-advanced-collapse {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Modern Segmented Pill Cards for Transaction Type (Intra vs Inter) */
+.inv-supply-segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+}
+
+.inv-supply-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+  margin: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.inv-supply-pill input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.inv-supply-pill-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.inv-supply-pill-body strong {
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.inv-supply-pill-body small {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.inv-supply-pill:has(input:checked) {
+  border-color: var(--primary);
+  background: rgba(26, 95, 74, 0.08);
+  box-shadow: 0 0 0 2px rgba(26, 95, 74, 0.15);
+}
+
+[data-theme="dark"] .inv-supply-pill:has(input:checked) {
+  background: rgba(52, 179, 139, 0.16);
+}
+
+@media (max-width: 600px) {
+  .inv-supply-segmented {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Invoice View: Full clean fixed fit on Desktop/Tablet, scrollable ONLY on mobile */
+@media (min-width: 860px) {
+  #view-invoice {
+    max-width: 960px;
+  }
+
+  #view-invoice .invoice-view-sheet-wrap {
+    overflow-x: visible;
+    overflow-y: visible;
+  }
+
+  #invoice-print-root.invoice-print-outer {
+    width: auto;
+    min-width: 210mm;
+    max-width: 100%;
+    overflow: visible;
+  }
+}
+
+/* Enhanced Mobile Spacing & Touch Comfort */
+@media (max-width: 640px) {
+  .view.container {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .card {
+    padding: 0.9rem;
+    border-radius: 12px;
+  }
+
+  .dashboard-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .history-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .history-top-bar #btn-history-toggle-filters {
+    width: 100%;
+  }
+
+  .btn {
+    min-height: 42px;
+  }
+
+  .report-filters-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

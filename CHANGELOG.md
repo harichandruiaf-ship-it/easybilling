@@ -11,7 +11,33 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
-## [2.1.0] — 2026-12-27 *(Master UI/UX Rollout Part 2: Interactive Dashboard Drill-Downs, Prev/Next Graphs, Customize Panel, Customer Avatars & Share Buttons)*
+## [2.2.0] — 2026-12-27 *(Master UI/UX Fixes: Reports Crash Fix, White Header Icons, Dark Mode Overhaul, Collapsible History Filters, Unit Presets & 2 New Graphs)*
+
+**Fixed**
+- **Reports crash (`f is not defined`):** Replaced undefined `f` argument in `computeReportAnalytics(filtered, customers, range, { customerId })` in `js/reports.js` and updated all Chart.js titles, legends, axis ticks, and gridlines across both `js/reports.js` and `js/dashboard.js` to adapt dynamically to light/dark mode (including live recoloring via `eb-theme-change` event).
+- **Header icon visibility in Light & Dark mode:** Forced crisp white (`#ffffff`) icons and translucent white hover/search styling on `#btn-sidebar-open` (hamburger menu) and `#btn-theme-toggle` (moon/sun) inside `.app-header-bar`.
+- **Invoice View desktop scrolling:** Desktop/tablet (`≥860px`) now fits and expands the invoice sheet cleanly without unnecessary horizontal scrolling; horizontal touch scroll is restricted strictly to mobile (`<860px`).
+
+**Added / Enhanced**
+- **2 New Dashboard Graphs (10 total interactive charts!):**
+  - **`Collection rate % (monthly)`** — shows % of billed revenue actually collected each month (color-coded green ≥80%, amber ≥50%, red <50%).
+  - **`YoY comparison (current vs prev FY)`** — dual line comparing current India FY vs previous FY month-by-month.
+  - Both wired into **`Customize graphs`** and drill-down detail modals!
+- **Collapsible Invoice Register Filters (`index.html`, `js/app.js`, `css/app.css`):** Hid the bulky date range, FY, customer, min/max amount, and payment method grid behind **`Advanced filters ▾`** so users land directly on Search + 1-tap `All · Unpaid · Partial · Paid · Deleted` pills.
+- **Modern Transaction Type Segmented Pill Toggle (`#form-invoice`):** Replaced dated radio buttons with clean interactive card-pills (`Intra-state · CGST + SGST` | `Inter-state · IGST only`).
+- **Unit (`Per`) Dropdown Presets (`<datalist id="unit-presets-datalist">`):** 18 Indian billing units (`Kgs`, `Gms`, `Pcs`, `Nos`, `Box`, `Bag`, `Bundle`, `Mtr`, `Cm`, `Ltr`, `Ml`, `Set`, `Pair`, `Roll`, `Sq.ft`, `Hrs`, `Day`, `Job`) with full custom typing support on both Invoice Line Items and Item Catalog.
+- **Dark Mode & Mobile Contrast Overhaul (`css/app.css`):** Deep high-contrast dark palette across tables, cards, modals, dropdowns, inputs, buttons, pills, and mobile navigation + comfortable mobile touch spacing (`42–44px` buttons, 2-col KPIs, edge-balanced padding).
+
+**Changed**
+- Bumped `sw.js` `CACHE_NAME` to `easy-billing-v47`.
+- Synced app version to `2.2.0` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Modified: `CHANGELOG.md`, `css/app.css`, `index.html`, `js/app.js`, `js/app-version.js`, `js/dashboard.js`, `js/invoice-form.js`, `js/reports.js`, `package.json`, `sw.js`
+
+---
+
+## [2.1.0] — 2026-12-27 *(Commit `2c573d1` — Master UI/UX Rollout Part 2: Interactive Dashboard Drill-Downs, Prev/Next Graphs, Customize Panel, Customer Avatars & Share Buttons)*
 
 **Added**
 - **Interactive Dashboard Graph Overhaul (`js/dashboard.js`, `css/app.css`)**:

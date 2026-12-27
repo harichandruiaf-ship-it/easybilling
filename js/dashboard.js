@@ -39,12 +39,14 @@ let dailyWindowOffset = 0; // in days (step 30)
 const DASH_LAYOUT_KEY = "easybilling_dashboard_layout_v1";
 const DEFAULT_CHART_ORDER = [
   { id: "monthly", label: "Revenue vs Collections (monthly)", wide: true, visible: true },
-  { id: "daily", label: "Daily revenue", wide: true, visible: true },
+  { id: "collection-rate", label: "Collection rate % (monthly)", wide: false, visible: true },
   { id: "aging", label: "Receivables aging", wide: false, visible: true },
+  { id: "daily", label: "Daily revenue", wide: true, visible: true },
+  { id: "fy-compare", label: "YoY comparison (current vs prev FY)", wide: true, visible: true },
   { id: "tax", label: "GST split (CGST/SGST/IGST)", wide: false, visible: true },
+  { id: "customers", label: "Top customers", wide: false, visible: true },
   { id: "payment-count", label: "Payment status (count)", wide: false, visible: true },
   { id: "payment-amount", label: "Payment status (₹)", wide: false, visible: true },
-  { id: "customers", label: "Top customers", wide: false, visible: true },
   { id: "methods", label: "Payment methods", wide: true, visible: true },
 ];
 
@@ -172,6 +174,30 @@ function filterDashboardInvoicesByFY(invoices, fy) {
   return invoices.filter((inv) => accountPeriodLabelForInvoice(inv) === fy);
 }
 
+function buildFyComparison(allInvoices) {
+  const now = new Date();
+  const curFyStartYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+  const prevFyStartYear = curFyStartYear - 1;
+  const curLabel = `${curFyStartYear}-${curFyStartYear + 1}`;
+  const prevLabel = `${prevFyStartYear}-${prevFyStartYear + 1}`;
+  const months = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
+  const curVals = Array(12).fill(0);
+  const prevVals = Array(12).fill(0);
+  for (const inv of allInvoices || []) {
+    const d = invToDateObj(inv.date);
+    if (!d) continue;
+    const m = d.getMonth();
+    const fyIdx = m >= 3 ? m - 3 : m + 9;
+    const fyStart = m >= 3 ? d.getFullYear() : d.getFullYear() - 1;
+    const tot = Number(inv.total) || 0;
+    if (fyStart === curFyStartYear) curVals[fyIdx] = round2(curVals[fyIdx] + tot);
+    else if (fyStart === prevFyStartYear) prevVals[fyIdx] = round2(prevVals[fyIdx] + tot);
+  }
+  const curSum = round2(curVals.reduce((s, x) => s + x, 0));
+  const prevSum = round2(prevVals.reduce((s, x) => s + x, 0));
+  return { months, curLabel, prevLabel, curVals, prevVals, curSum, prevSum };
+}
+
 /**
  * Recomputes KPIs and charts from cached invoice rows (optional India FY filter).
  * @param {HTMLElement} root
@@ -192,6 +218,13 @@ function paintDashboardAnalytics(root) {
     a.monthlyWindow = buildMonthlyWindow(scoped, monthlyWindowOffset);
     a.dailyWindow = buildDailyWindow(scoped, dailyWindowOffset);
     a.aging = computeReceivablesAging(scoped);
+    a.fyCompare = buildFyComparison(invoices);
+    a.collectionRate = {
+      labels: a.monthlyWindow.labels,
+      rates: a.monthlyWindow.billed.map((b, i) =>
+        b > 0 ? round2(Math.min(100, (a.monthlyWindow.collected[i] / b) * 100)) : 0
+      ),
+    };
   } catch (ex) {
     const slot = root.querySelector("#dashboard-charts-slot");
     if (slot) {
@@ -326,6 +359,15 @@ function destroyCharts() {
   chartInstances = [];
 }
 
+function getChartTheme() {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  return {
+    text: isDark ? "#e6efeb" : "#1c1f1e",
+    tick: isDark ? "#a8b8b1" : "#5c6562",
+    grid: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)",
+  };
+}
+
 /** Shared Chart.js defaults (avoid rebuilding options per chart). */
 const CHART_BASE = {
   responsive: true,
@@ -338,23 +380,25 @@ const CHART_BASE = {
 };
 
 function chartWithTitle(title) {
+  const th = getChartTheme();
   return {
     ...CHART_BASE,
     plugins: {
-      ...CHART_BASE.plugins,
-      title: { display: true, text: title, color: "#1c1f1e", font: { size: 13 } },
+      legend: { labels: { color: th.text, font: { family: "system-ui, sans-serif", size: 11 } } },
+      title: { display: true, text: title, color: th.text, font: { size: 13 } },
     },
   };
 }
 
 function chartWithTitleScales(title, scales, extra = {}) {
+  const th = getChartTheme();
   return {
     ...CHART_BASE,
     ...extra,
     scales,
     plugins: {
-      ...CHART_BASE.plugins,
-      title: { display: true, text: title, color: "#1c1f1e", font: { size: 13 } },
+      legend: { labels: { color: th.text, font: { family: "system-ui, sans-serif", size: 11 } } },
+      title: { display: true, text: title, color: th.text, font: { size: 13 } },
     },
   };
 }
@@ -631,6 +675,8 @@ function renderChartsInRoot(root, a) {
   }
 
   const palette = ["#1a5f4a", "#2d8a6e", "#4a9d7e", "#0d6e4d", "#f59e0b", "#b42318", "#64748b"];
+  const th = getChartTheme();
+  const legendOpts = { position: "bottom", labels: { color: th.text } };
 
   const pc = a.paymentCount;
   const pcCanvas = document.getElementById("chart-payment-count");
@@ -641,7 +687,7 @@ function renderChartsInRoot(root, a) {
         labels: ["Paid", "Unpaid", "Partial"],
         datasets: [{ data: [pc.paid, pc.unpaid, pc.partial], backgroundColor: [palette[0], palette[5], palette[4]], borderWidth: 0 }],
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpts } },
     });
     chartInstances.push(doughnutCount);
   }
@@ -655,7 +701,7 @@ function renderChartsInRoot(root, a) {
         labels: ["Paid", "Unpaid", "Partial"],
         datasets: [{ data: [pa.paid, pa.unpaid, pa.partial], backgroundColor: [palette[0], palette[5], palette[4]], borderWidth: 0 }],
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpts } },
     });
     chartInstances.push(doughnutAmt);
   }
@@ -685,10 +731,10 @@ function renderChartsInRoot(root, a) {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { position: "bottom" } },
+        plugins: { legend: legendOpts },
         scales: {
-          x: { ticks: { color: "#5c6562", maxRotation: 45 }, grid: { display: false } },
-          y: { ticks: { color: "#5c6562" }, grid: { color: "rgba(0,0,0,0.06)" }, beginAtZero: true },
+          x: { ticks: { color: th.tick, maxRotation: 45 }, grid: { display: false } },
+          y: { ticks: { color: th.tick }, grid: { color: th.grid }, beginAtZero: true },
         },
         onClick: (_evt, els) => {
           if (els && els.length) {
@@ -726,8 +772,8 @@ function renderChartsInRoot(root, a) {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { ticks: { color: "#5c6562", maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }, grid: { display: false } },
-          y: { ticks: { color: "#5c6562" }, beginAtZero: true },
+          x: { ticks: { color: th.tick, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }, grid: { display: false } },
+          y: { ticks: { color: th.tick }, grid: { color: th.grid }, beginAtZero: true },
         },
         onClick: (_evt, els) => {
           if (els && els.length) {
@@ -738,6 +784,75 @@ function renderChartsInRoot(root, a) {
       },
     });
     chartInstances.push(lineDaily);
+  }
+
+  const crCanvas = document.getElementById("chart-collection-rate");
+  if (crCanvas && a.collectionRate) {
+    const chCr = new Chart(crCanvas, {
+      type: "bar",
+      data: {
+        labels: a.collectionRate.labels,
+        datasets: [
+          {
+            label: "Collected %",
+            data: a.collectionRate.rates,
+            backgroundColor: a.collectionRate.rates.map((r) =>
+              r >= 80 ? palette[0] : r >= 50 ? palette[4] : palette[5]
+            ),
+            borderRadius: 4,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: th.tick, maxRotation: 45 }, grid: { display: false } },
+          y: { ticks: { color: th.tick, callback: (v) => `${v}%` }, grid: { color: th.grid }, beginAtZero: true, max: 100 },
+        },
+      },
+    });
+    chartInstances.push(chCr);
+  }
+
+  const fyCanvas = document.getElementById("chart-fy-compare");
+  if (fyCanvas && a.fyCompare) {
+    const fc = a.fyCompare;
+    const chFy = new Chart(fyCanvas, {
+      type: "line",
+      data: {
+        labels: fc.months,
+        datasets: [
+          {
+            label: `FY ${fc.curLabel}`,
+            data: fc.curVals,
+            borderColor: palette[0],
+            backgroundColor: "rgba(26, 95, 74, 0.14)",
+            fill: true,
+            tension: 0.3,
+          },
+          {
+            label: `FY ${fc.prevLabel}`,
+            data: fc.prevVals,
+            borderColor: "#94a3b8",
+            borderDash: [5, 4],
+            fill: false,
+            tension: 0.3,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: legendOpts },
+        scales: {
+          x: { ticks: { color: th.tick }, grid: { display: false } },
+          y: { ticks: { color: th.tick }, grid: { color: th.grid }, beginAtZero: true },
+        },
+      },
+    });
+    chartInstances.push(chFy);
   }
 
   const agingCanvas = document.getElementById("chart-aging");
@@ -762,8 +877,8 @@ function renderChartsInRoot(root, a) {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { ticks: { color: "#5c6562" }, beginAtZero: true },
-          y: { ticks: { color: "#5c6562" }, grid: { display: false } },
+          x: { ticks: { color: th.tick }, grid: { color: th.grid }, beginAtZero: true },
+          y: { ticks: { color: th.tick }, grid: { display: false } },
         },
         onClick: (_evt, els) => {
           if (els && els.length) {
@@ -790,7 +905,7 @@ function renderChartsInRoot(root, a) {
         responsive: true,
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
-        scales: { x: { ticks: { color: "#5c6562" }, beginAtZero: true }, y: { ticks: { color: "#5c6562", font: { size: 11 } }, grid: { display: false } } },
+        scales: { x: { ticks: { color: th.tick }, grid: { color: th.grid }, beginAtZero: true }, y: { ticks: { color: th.tick, font: { size: 11 } }, grid: { display: false } } },
       },
     });
     chartInstances.push(barTop);
@@ -806,7 +921,7 @@ function renderChartsInRoot(root, a) {
         labels: pieParts.labels,
         datasets: [{ data: pieParts.data, backgroundColor: pieParts.colors, borderWidth: 0 }],
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpts } },
     });
     chartInstances.push(pieTax);
   }
@@ -824,7 +939,7 @@ function renderChartsInRoot(root, a) {
         responsive: true,
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
-        scales: { x: { ticks: { color: "#5c6562", maxRotation: 30 }, grid: { display: false } }, y: { ticks: { color: "#5c6562", stepSize: 1 }, beginAtZero: true } },
+        scales: { x: { ticks: { color: th.tick, maxRotation: 30 }, grid: { display: false } }, y: { ticks: { color: th.tick, stepSize: 1 }, grid: { color: th.grid }, beginAtZero: true } },
       },
     });
     chartInstances.push(barMethods);
@@ -966,6 +1081,19 @@ function buildDetailTable(key, a) {
         )
         .join("")}</tbody></table>`;
     }
+    case "collection-rate": {
+      const cr = a.collectionRate || { labels: [], rates: [] };
+      return `<table class="dashboard-detail-table"><thead><tr><th>Month</th><th class="num">Collection %</th></tr></thead><tbody>${cr.labels
+        .map((lab, i) => `<tr><td><strong>${escapeHtml(lab)}</strong></td><td class="num">${cr.rates[i]}%</td></tr>`)
+        .join("")}</tbody></table>`;
+    }
+    case "fy-compare": {
+      const fc = a.fyCompare;
+      if (!fc) return "<p>No FY comparison data.</p>";
+      return `<table class="dashboard-detail-table"><thead><tr><th>Month</th><th class="num">FY ${escapeHtml(fc.curLabel)}</th><th class="num">FY ${escapeHtml(fc.prevLabel)}</th></tr></thead><tbody>${fc.months
+        .map((m, i) => `<tr><td><strong>${m}</strong></td><td class="num">${fmt(fc.curVals[i])}</td><td class="num">${fmt(fc.prevVals[i])}</td></tr>`)
+        .join("")}</tbody></table>`;
+    }
     case "aging": {
       const buckets = a.aging?.buckets || [];
       return `<p class="muted small drill-hint">Click an overdue bucket to view parties &amp; send WhatsApp reminders.</p>
@@ -1018,6 +1146,8 @@ const detailTitles = {
   monthly: "Revenue vs Collections (monthly)",
   daily: "Daily revenue — detail",
   aging: "Receivables aging — overdue breakdown",
+  "collection-rate": "Monthly collection rate (%)",
+  "fy-compare": "Year-over-Year FY comparison",
   customers: "Customers — billed totals",
   tax: "GST (CGST / SGST / IGST) — detail",
   methods: "Payment methods — detail",
@@ -1502,6 +1632,25 @@ export async function mountDashboard(db, uid) {
 
   if (!document.body.dataset.dashboardEscBound) {
     document.body.dataset.dashboardEscBound = "1";
+    window.addEventListener("eb-theme-change", () => {
+      const th = getChartTheme();
+      chartInstances.forEach((ch) => {
+        if (!ch || !ch.options) return;
+        const p = ch.options.plugins;
+        if (p?.title) p.title.color = th.text;
+        if (p?.legend?.labels) p.legend.labels.color = th.text;
+        const sc = ch.options.scales;
+        if (sc) {
+          Object.values(sc).forEach((ax) => {
+            if (ax?.ticks) ax.ticks.color = th.tick;
+            if (ax?.grid && ax.grid.display !== false) ax.grid.color = th.grid;
+          });
+        }
+        try {
+          ch.update("none");
+        } catch (_) {}
+      });
+    });
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       const qoModal = document.getElementById("dashboard-qo-modal");

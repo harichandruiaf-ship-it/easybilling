@@ -374,7 +374,7 @@ async function renderReportBody(invoices, customers, settings) {
 
   let a;
   try {
-    a = computeReportAnalytics(filtered, customers, range, f);
+    a = computeReportAnalytics(filtered, customers, range, { customerId });
   } catch (aggEx) {
     console.error("[computeReportAnalytics]", aggEx);
     root.innerHTML = `<div class="card report-error"><p class="muted">Could not compute report totals. Try a different period.</p></div>`;
@@ -596,6 +596,13 @@ async function renderReportBody(invoices, customers, settings) {
   const cCust = document.getElementById("report-canvas-customers");
   const cMeth = document.getElementById("report-canvas-methods");
 
+  const isDarkChart = document.documentElement.getAttribute("data-theme") === "dark";
+  const chartTitleColor = isDarkChart ? "#e6efeb" : "#1c1f1e";
+  const chartTickColor = isDarkChart ? "#a8b8b1" : "#5c6562";
+  const chartGridColor = isDarkChart ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
+  const rLegend = { labels: { color: chartTitleColor } };
+  const rAxisX = { ticks: { color: chartTickColor }, grid: { color: chartGridColor } };
+  const rAxisY = { ticks: { color: chartTickColor }, grid: { color: chartGridColor }, beginAtZero: true };
   try {
   if (cTrend && Chart && a.series.labels.length > 0) {
     const ch =
@@ -609,7 +616,7 @@ async function renderReportBody(invoices, customers, settings) {
                   label: "Billed (₹)",
                   data: a.series.revenue,
                   borderColor: PALETTE[1],
-                  backgroundColor: "rgba(45, 138, 110, 0.12)",
+                  backgroundColor: "rgba(45, 138, 110, 0.14)",
                   fill: true,
                   tension: 0.25,
                 },
@@ -619,10 +626,10 @@ async function renderReportBody(invoices, customers, settings) {
               responsive: true,
               maintainAspectRatio: false,
               plugins: {
-                title: { display: true, text: "Revenue trend", color: "#1c1f1e", font: { size: 13 } },
+                title: { display: true, text: "Revenue trend", color: chartTitleColor, font: { size: 13 } },
                 legend: { display: false },
               },
-              scales: { y: { beginAtZero: true } },
+              scales: { x: rAxisX, y: rAxisY },
             },
           })
         : new Chart(cTrend, {
@@ -642,10 +649,10 @@ async function renderReportBody(invoices, customers, settings) {
               responsive: true,
               maintainAspectRatio: false,
               plugins: {
-                title: { display: true, text: "Revenue trend", color: "#1c1f1e", font: { size: 13 } },
+                title: { display: true, text: "Revenue trend", color: chartTitleColor, font: { size: 13 } },
                 legend: { display: false },
               },
-              scales: { y: { beginAtZero: true } },
+              scales: { x: rAxisX, y: rAxisY },
             },
           });
     chartInstances.push(ch);
@@ -669,8 +676,8 @@ async function renderReportBody(invoices, customers, settings) {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          title: { display: true, text: "Invoices by status", color: "#1c1f1e", font: { size: 13 } },
-          legend: { position: "bottom" },
+          title: { display: true, text: "Invoices by status", color: chartTitleColor, font: { size: 13 } },
+          legend: { position: "bottom", ...rLegend },
         },
       },
     });
@@ -695,8 +702,8 @@ async function renderReportBody(invoices, customers, settings) {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          title: { display: true, text: "GST split", color: "#1c1f1e", font: { size: 13 } },
-          legend: { position: "bottom" },
+          title: { display: true, text: "GST split", color: chartTitleColor, font: { size: 13 } },
+          legend: { position: "bottom", ...rLegend },
         },
       },
     });
@@ -727,10 +734,10 @@ async function renderReportBody(invoices, customers, settings) {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          title: { display: true, text: "Top customers", color: "#1c1f1e", font: { size: 13 } },
+          title: { display: true, text: "Top customers", color: chartTitleColor, font: { size: 13 } },
           legend: { display: false },
         },
-        scales: { x: { beginAtZero: true } },
+        scales: { x: { ticks: { color: chartTickColor }, grid: { color: chartGridColor }, beginAtZero: true }, y: { ticks: { color: chartTickColor }, grid: { display: false } } },
       },
     });
     chartInstances.push(ch);
@@ -756,10 +763,10 @@ async function renderReportBody(invoices, customers, settings) {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          title: { display: true, text: "Payment methods", color: "#1c1f1e", font: { size: 13 } },
+          title: { display: true, text: "Payment methods", color: chartTitleColor, font: { size: 13 } },
           legend: { display: false },
         },
-        scales: { y: { beginAtZero: true } },
+        scales: { x: rAxisX, y: rAxisY },
       },
     });
     chartInstances.push(ch);
@@ -1320,4 +1327,30 @@ export function teardownReports() {
     exp.innerHTML = "";
     exp.classList.remove("report-export-root--active");
   }
+}
+
+if (typeof window !== "undefined" && !window.__ebReportsThemeBound) {
+  window.__ebReportsThemeBound = true;
+  window.addEventListener("eb-theme-change", () => {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const text = isDark ? "#e6efeb" : "#1c1f1e";
+    const tick = isDark ? "#a8b8b1" : "#5c6562";
+    const grid = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
+    chartInstances.forEach((ch) => {
+      if (!ch || !ch.options) return;
+      const p = ch.options.plugins;
+      if (p?.title) p.title.color = text;
+      if (p?.legend?.labels) p.legend.labels.color = text;
+      const sc = ch.options.scales;
+      if (sc) {
+        Object.values(sc).forEach((ax) => {
+          if (ax?.ticks) ax.ticks.color = tick;
+          if (ax?.grid && ax.grid.display !== false) ax.grid.color = grid;
+        });
+      }
+      try {
+        ch.update("none");
+      } catch (_) {}
+    });
+  });
 }
