@@ -8059,14 +8059,14 @@ html.report-pdf-capture body {
   cursor: wait;
 }
 
-/* Form select styling parity */
+/* Form select styling parity (never use `background:` shorthand — it resets background-repeat!) */
 .form-block select {
   width: 100%;
   min-height: 42px;
-  padding: 0.55rem 0.75rem;
+  padding: 0.55rem 2.1rem 0.55rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
+  background-color: var(--surface);
   color: var(--text);
   font: inherit;
 }
@@ -10287,5 +10287,279 @@ a.nav-profile-dropdown-item {
     width: 100%;
     overflow-x: auto;
     flex-wrap: nowrap;
+  }
+}
+
+/* ============================================================================
+ * v2.3.1 — Dark-mode <select> fix, compact mobile ⓘ badges,
+ * Redesigned Reports Filter Bar & Full-Fidelity Live Invoice Preview
+ * ============================================================================ */
+
+/* Fix repeating SVG chevron pattern inside dark/light <select> boxes */
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+select,
+.form-block select,
+.report-filters-grid select,
+.history-filter-grid select,
+.customers-sort-label select,
+.history-sort-label select,
+.dashboard-fy-label select,
+.dashboard-fy-inline select,
+.invoice-format-field select,
+.invoice-type-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-repeat: no-repeat !important;
+  background-position: right 0.68rem center !important;
+  background-size: 14px 14px !important;
+  padding-right: 2.15rem !important;
+}
+
+[data-theme="dark"] select,
+[data-theme="dark"] .form-block select,
+[data-theme="dark"] .report-filters-grid select,
+[data-theme="dark"] .history-filter-grid select {
+  background-color: #121a18 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a6bab2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+  color: #eef5f2 !important;
+  border-color: #2c403a !important;
+}
+
+[data-theme="dark"] select option {
+  background-color: #121a18;
+  color: #eef5f2;
+}
+
+/* Compact crisp ⓘ info circle buttons on ALL screens (esp. mobile) */
+.info-tip-btn,
+.report-info-badge {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  max-width: 18px !important;
+  max-height: 18px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  font-size: 0.66rem !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle;
+}
+
+.info-tip-btn svg {
+  width: 11px !important;
+  height: 11px !important;
+}
+
+.report-info-badge--inline {
+  margin-left: 0.3rem;
+}
+
+/* Redesigned Reports Filter Bar v2 */
+.report-filters--v2 {
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.report-filters-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.report-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.report-filters-grid--aligned {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem 0.9rem;
+  align-items: end;
+}
+
+.report-filter-label {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 0.3rem;
+  white-space: nowrap;
+}
+
+.report-filters-grid--aligned .report-filter-field {
+  margin: 0;
+  min-width: 0;
+}
+
+.report-filters-grid--aligned select {
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 0.45rem 2.15rem 0.45rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 900px) {
+  .report-filters-grid--aligned {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .report-filters-grid--aligned {
+    grid-template-columns: 1fr;
+  }
+
+  .report-toolbar-actions {
+    width: 100%;
+  }
+
+  .report-toolbar-actions .btn,
+  .report-toolbar-actions .export-menu {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .report-toolbar-actions .export-menu-trigger {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+/* Full-Fidelity Original GST Invoice Live Preview */
+.create-live-preview-toggle {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.inv-live-preview-head {
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.inv-live-preview-head-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.inv-live-preview-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.inv-live-zoom .segmented-btn {
+  padding: 0.25rem 0.55rem;
+  font-size: 0.74rem;
+  min-height: 28px;
+}
+
+.inv-live-close-btn {
+  min-height: 28px !important;
+  width: 28px;
+  padding: 0 !important;
+  font-size: 0.9rem;
+}
+
+.inv-live-stage {
+  background: #e9eeec;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.5rem;
+  overflow: auto;
+  min-height: 360px;
+}
+
+[data-theme="dark"] .inv-live-stage {
+  background: #0a100e;
+}
+
+.inv-live-scale-wrap {
+  position: relative;
+  margin: 0 auto;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  background: #ffffff;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+#inv-live-sheet-mount.invoice-print-outer {
+  background: #ffffff !important;
+  color: #111111 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+@media (min-width: 1120px) {
+  #view-create:has(.create-workspace.is-live-preview) {
+    max-width: min(1600px, 98vw);
+  }
+
+  .create-workspace.is-live-preview {
+    display: grid;
+    grid-template-columns: minmax(400px, 0.88fr) minmax(520px, 1.25fr);
+    gap: 1.15rem;
+    align-items: start;
+  }
+
+  .create-workspace.is-live-preview .inv-live-preview-pane {
+    position: sticky;
+    top: 4.25rem;
+    max-height: calc(100dvh - 5rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .create-workspace.is-live-preview .inv-live-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+/* Mobile & Tablet full-screen overlay for Live Invoice Preview */
+@media (max-width: 1119px) {
+  .inv-live-preview-pane:not(.hidden) {
+    position: fixed;
+    inset: 0.5rem;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 1rem);
+    margin: 0;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .inv-live-preview-pane:not(.hidden) .inv-live-stage {
+    flex: 1 1 auto;
+    min-height: 0;
   }
 }

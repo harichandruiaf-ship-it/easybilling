@@ -11,6 +11,28 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
+## [2.3.1] — 2026-12-27 *(Fix Popup Charts, Dark Select Patterns, Mobile ⓘ Sizing, Reports Filter Bar v2 & Real Original Live Invoice Preview)*
+
+**Fixed**
+- **Missing Dashboard popup charts (`js/dashboard.js`):** Added Chart.js rendering branches in `openDashboardDetail()` for both **`collection-rate` (Monthly Collection Rate %)** and **`fy-compare` (YoY Current vs Prev FY comparison)** with full dark/light theme colors.
+- **Dark-mode `<select>` repeating chevron pattern (`css/app.css`):** Changed `.form-block select` from `background:` shorthand to `background-color:` and enforced `background-repeat: no-repeat`, `background-position`, `background-size: 14px 14px`, and `color-scheme: dark` across all dropdown boxes so zero tiled SVG patterns appear.
+- **Mobile `ⓘ` info circle buttons too large (`css/app.css`):** Forced crisp `18px × 18px` compact circular sizing on `.info-tip-btn` and `.report-info-badge` across all screens (including mobile `≤640px`).
+
+**Added / Enhanced**
+- **Full-fidelity Original GST Invoice Live Preview (`index.html`, `js/app.js`, `css/app.css`):** Upgraded **`Live preview`** from a summary card to the **exact original `renderInvoiceDocument(inv)` A4 GST invoice sheet**, dynamically updated as you type (80ms debounce, cached seller settings).
+  - **Desktop (`≥1120px`):** Spacious sticky side-by-side split view (up to `1600px` wide) with **`Fit | 75% | 100%`** zoom pills and automatic `ResizeObserver` scaling.
+  - **Tablet & Mobile (`<1120px`):** Responsive full-screen overlay sheet with **`Close ✕`** and pinch/scroll viewing.
+- **Reports filter bar redesign (`index.html`, `css/app.css`):** Replaced the cluttered misaligned grid with a clean two-row toolbar — segmented **Period pills** + compact actions on row 1, and an aligned 4-column filter grid (`Date range · Customer · Payment status · Account FY` with inline `i` badge) on row 2.
+
+**Changed**
+- Bumped `sw.js` `CACHE_NAME` to `easy-billing-v49`.
+- Synced app version to `2.3.1` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Modified: `CHANGELOG.md`, `css/app.css`, `index.html`, `js/app.js`, `js/app-version.js`, `js/dashboard.js`, `package.json`, `sw.js`
+
+---
+
 ## [2.3.0] — 2026-12-27 *(Reports Redesign + PDF Charts, 3-Step Invoice Form + Live Preview, Nav Polish, Filter Chips, Customers Table & Pay Quick-Fill)*
 
 **Added / Enhanced**

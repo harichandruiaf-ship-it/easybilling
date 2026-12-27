@@ -169,7 +169,7 @@
               <button type="button" class="nav-profile-dropdown-item" id="nav-profile-theme" role="menuitem">Toggle dark / light mode</button>
               <div class="export-menu-divider"></div>
               <a href="#/help" class="nav-profile-dropdown-item" role="menuitem">Help centre</a>
-              <a href="#/about" class="nav-profile-dropdown-item" role="menuitem">About (v2.3.0)</a>
+              <a href="#/about" class="nav-profile-dropdown-item" role="menuitem">About (v2.3.1)</a>
               <div class="export-menu-divider"></div>
               <button type="button" class="nav-profile-dropdown-item nav-profile-dropdown-item--danger" id="btn-nav-signout" role="menuitem">Sign out</button>
             </div>
@@ -651,9 +651,8 @@
         <a href="#/settings" class="text-link">Business settings</a>
       </p>
 
-      <div class="card report-filters">
-        <div class="report-filters-top-row">
-          <h2 class="h2-small report-filters-heading">Period &amp; Filters</h2>
+      <div class="card report-filters report-filters--v2">
+        <div class="report-filters-toolbar">
           <div class="segmented-control report-period-pills" id="report-period-pills" role="group" aria-label="Quick report period">
             <button type="button" class="segmented-btn" data-report-preset="today">Today</button>
             <button type="button" class="segmented-btn" data-report-preset="this_month">Month</button>
@@ -661,10 +660,31 @@
             <button type="button" class="segmented-btn" data-report-preset="this_fy_india">FY</button>
             <button type="button" class="segmented-btn" data-report-preset="custom">Custom</button>
           </div>
+          <div class="report-toolbar-actions">
+            <button type="button" class="btn btn-primary btn-small" id="report-generate">Generate</button>
+            <button type="button" class="btn btn-secondary btn-small" id="report-download-pdf">PDF</button>
+            <button type="button" class="btn btn-secondary btn-small" id="report-print" title="Print current report">Print</button>
+            <details class="export-menu" id="report-export-menu">
+              <summary class="btn btn-secondary btn-small export-menu-trigger">Export ▾</summary>
+              <div class="export-menu-popover card">
+                <p class="export-menu-group-label">Spreadsheets &amp; GST</p>
+                <button type="button" class="export-menu-item" id="report-download-csv">Report CSV</button>
+                <button type="button" class="export-menu-item" id="report-download-gstr1-json" title="GST Portal JSON structure (B2B, B2CL, B2CS, HSN)">GSTR-1 JSON</button>
+                <button type="button" class="export-menu-item" id="report-download-gstr1-csv" title="CA-ready GSTR-1 &amp; HSN summary CSV">GSTR-1 CSV</button>
+                <button type="button" class="export-menu-item" id="report-download-tally-xml" title="TallyPrime-compatible Sales Voucher XML export">Tally XML</button>
+                <button type="button" class="export-menu-item" id="report-download-ledger-csv" title="Select a customer above to export Dr/Cr party ledger statement">Party ledger CSV</button>
+                <div class="export-menu-divider"></div>
+                <p class="export-menu-group-label">Data portability</p>
+                <button type="button" class="export-menu-item" id="report-download-backup-json" title="Full portable JSON backup of all your business data">Download backup (JSON)</button>
+                <button type="button" class="export-menu-item" id="report-restore-backup-btn" title="Restore a previously downloaded Easy Billing JSON backup">Restore backup (JSON)</button>
+              </div>
+            </details>
+            <input type="file" id="report-restore-backup-file" accept="application/json,.json" hidden />
+          </div>
         </div>
-        <div class="report-filters-grid">
+        <div class="report-filters-grid report-filters-grid--aligned">
           <label class="report-filter-field">
-            Period
+            <span class="report-filter-label">Date range</span>
             <select id="report-preset">
               <option value="today">Today</option>
               <option value="yesterday">Yesterday</option>
@@ -676,59 +696,40 @@
               <option value="custom">Custom range</option>
             </select>
           </label>
-          <div id="report-custom-dates" class="report-custom-dates hidden">
-            <label>
-              From
-              <input type="date" id="report-from" class="input-date" />
-            </label>
-            <label>
-              To
-              <input type="date" id="report-to" class="input-date" />
-            </label>
-          </div>
           <label class="report-filter-field">
-            Customer
+            <span class="report-filter-label">Customer</span>
             <select id="report-customer">
               <option value="">All customers</option>
             </select>
           </label>
           <label class="report-filter-field">
-            Payment status
+            <span class="report-filter-label">Payment status</span>
             <select id="report-payment-status">
-              <option value="">All</option>
+              <option value="">All statuses</option>
               <option value="paid">Paid</option>
               <option value="unpaid">Unpaid</option>
               <option value="partial">Partial</option>
             </select>
           </label>
           <label class="report-filter-field">
-            Account period (India FY)
+            <span class="report-filter-label">
+              Account FY
+              <span class="report-info-badge report-info-badge--inline" title="Optional — narrows results to invoices in that India financial year within the selected date range.">i</span>
+            </span>
             <select id="report-account-period">
-              <option value="">All (date range only)</option>
+              <option value="">All FYs</option>
             </select>
-            <span class="muted small report-filter-hint">Optional — narrows to that FY within the period above.</span>
           </label>
         </div>
-        <div class="btn-row wrap report-filters-actions">
-          <button type="button" class="btn btn-primary" id="report-generate">Generate report</button>
-          <button type="button" class="btn btn-secondary" id="report-download-pdf">Download PDF</button>
-          <button type="button" class="btn btn-secondary" id="report-print" title="Print current report">Print</button>
-          <details class="export-menu" id="report-export-menu">
-            <summary class="btn btn-secondary export-menu-trigger">Export &amp; Backup ▾</summary>
-            <div class="export-menu-popover card">
-              <p class="export-menu-group-label">Spreadsheets &amp; GST</p>
-              <button type="button" class="export-menu-item" id="report-download-csv">Report CSV</button>
-              <button type="button" class="export-menu-item" id="report-download-gstr1-json" title="GST Portal JSON structure (B2B, B2CL, B2CS, HSN)">GSTR-1 JSON</button>
-              <button type="button" class="export-menu-item" id="report-download-gstr1-csv" title="CA-ready GSTR-1 &amp; HSN summary CSV">GSTR-1 CSV</button>
-              <button type="button" class="export-menu-item" id="report-download-tally-xml" title="TallyPrime-compatible Sales Voucher XML export">Tally XML</button>
-              <button type="button" class="export-menu-item" id="report-download-ledger-csv" title="Select a customer above to export Dr/Cr party ledger statement">Party ledger CSV</button>
-              <div class="export-menu-divider"></div>
-              <p class="export-menu-group-label">Data portability</p>
-              <button type="button" class="export-menu-item" id="report-download-backup-json" title="Full portable JSON backup of all your business data">Download backup (JSON)</button>
-              <button type="button" class="export-menu-item" id="report-restore-backup-btn" title="Restore a previously downloaded Easy Billing JSON backup">Restore backup (JSON)</button>
-            </div>
-          </details>
-          <input type="file" id="report-restore-backup-file" accept="application/json,.json" hidden />
+        <div id="report-custom-dates" class="report-custom-dates hidden">
+          <label>
+            <span class="report-filter-label">From date</span>
+            <input type="date" id="report-from" class="input-date" />
+          </label>
+          <label>
+            <span class="report-filter-label">To date</span>
+            <input type="date" id="report-to" class="input-date" />
+          </label>
         </div>
       </div>
 
@@ -1453,12 +1454,26 @@
           <button type="submit" class="btn btn-primary" id="btn-save-invoice">Preview invoice</button>
         </div>
       </form>
-      <aside class="card inv-live-preview-pane hidden" id="inv-live-preview-pane" aria-label="Live invoice summary preview">
+      <aside class="card inv-live-preview-pane hidden" id="inv-live-preview-pane" aria-label="Live GST invoice preview">
         <div class="inv-live-preview-head">
-          <span class="inv-live-preview-badge">Live Preview</span>
-          <span class="muted small" id="inv-live-date-label">—</span>
+          <div class="inv-live-preview-head-left">
+            <span class="inv-live-preview-badge">Live Invoice</span>
+            <span class="muted small" id="inv-live-date-label">—</span>
+          </div>
+          <div class="inv-live-preview-controls">
+            <div class="segmented-control inv-live-zoom" id="inv-live-zoom" role="group" aria-label="Preview zoom">
+              <button type="button" class="segmented-btn is-active" data-live-zoom="fit">Fit</button>
+              <button type="button" class="segmented-btn" data-live-zoom="0.75">75%</button>
+              <button type="button" class="segmented-btn" data-live-zoom="1">100%</button>
+            </div>
+            <button type="button" class="btn btn-ghost btn-small inv-live-close-btn" id="btn-inv-live-close" aria-label="Close live preview">✕</button>
+          </div>
         </div>
-        <div id="inv-live-preview-body" class="inv-live-preview-body"></div>
+        <div id="inv-live-preview-body" class="inv-live-preview-body inv-live-stage">
+          <div class="inv-live-scale-wrap" id="inv-live-scale-wrap">
+            <div class="invoice-print-outer" id="inv-live-sheet-mount"></div>
+          </div>
+        </div>
       </aside>
       </div>
 
@@ -2161,7 +2176,7 @@
             GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.
           </p>
           <p class="app-footer-meta muted small">
-            App version <span id="footer-app-version">2.3.0</span>
+            App version <span id="footer-app-version">2.3.1</span>
           </p>
         </div>
 

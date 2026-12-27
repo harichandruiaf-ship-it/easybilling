@@ -5714,90 +5714,210 @@ function setupV23Enhancements() {
     payAmtInp?.addEventListener("input", syncPayPreview);
   }
 
-  // 3) Create Invoice desktop Live Split Preview toggle
+  // 3) Create Invoice REAL Original GST Invoice Live Split Preview (Desktop split + Tablet/Mobile overlay)
   const liveBtn = document.getElementById("btn-toggle-live-preview");
+  const liveCloseBtn = document.getElementById("btn-inv-live-close");
   const workspace = document.getElementById("create-workspace");
   const pane = document.getElementById("inv-live-preview-pane");
-  const body = document.getElementById("inv-live-preview-body");
+  const stage = document.getElementById("inv-live-preview-body");
+  const scaleWrap = document.getElementById("inv-live-scale-wrap");
+  const sheetMount = document.getElementById("inv-live-sheet-mount");
+  const zoomWrap = document.getElementById("inv-live-zoom");
   const dateLbl = document.getElementById("inv-live-date-label");
-  const renderLivePreview = () => {
-    if (!pane || !body || pane.classList.contains("hidden")) return;
-    const bName = (document.getElementById("inv-buyer-name")?.value || "").trim() || "Buyer name";
-    const bGstin = (document.getElementById("inv-buyer-gstin")?.value || "").trim();
-    const bState = (document.getElementById("inv-buyer-state")?.value || "").trim();
-    const invDate = document.getElementById("inv-invoice-date")?.value || "";
-    const isInter = document.getElementById("inv-supply-inter")?.checked;
-    const payStatus = document.getElementById("inv-payment-status")?.value || "unpaid";
-    if (dateLbl) dateLbl.textContent = invDate ? invDate.split("-").reverse().join("/") : "—";
 
-    const rows = [];
+  let liveZoomMode = "fit";
+  let liveSellerCache = { uid: null, data: null, loading: false };
+  let liveRenderTimer = null;
+
+  const isoToDdmmyyyy = (iso) => {
+    const s = String(iso || "").trim();
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+  };
+
+  const applyLiveScale = () => {
+    if (!pane || !stage || !scaleWrap || !sheetMount || pane.classList.contains("hidden")) return;
+    const sheetWidth = 794; // ~210mm A4 @ 96dpi
+    const availW = Math.max(240, stage.clientWidth - 16);
+    const scale = liveZoomMode === "fit" ? Math.min(1, availW / sheetWidth) : Number(liveZoomMode) || 1;
+    sheetMount.style.width = `${sheetWidth}px`;
+    sheetMount.style.minWidth = `${sheetWidth}px`;
+    sheetMount.style.transformOrigin = "top left";
+    sheetMount.style.transform = `scale(${scale})`;
+    const rawH = sheetMount.scrollHeight || 980;
+    scaleWrap.style.width = `${Math.round(sheetWidth * scale)}px`;
+    scaleWrap.style.height = `${Math.round(rawH * scale)}px`;
+  };
+
+  const ensureLiveSeller = async () => {
+    if (!currentUser) return {};
+    if (liveSellerCache.uid === currentUser.uid && liveSellerCache.data) return liveSellerCache.data;
+    if (liveSellerCache.loading) return liveSellerCache.data || {};
+    liveSellerCache.loading = true;
+    try {
+      const s = await loadUserSettings(currentUser.uid);
+      liveSellerCache = { uid: currentUser.uid, data: s || {}, loading: false };
+      return liveSellerCache.data;
+    } catch (_) {
+      liveSellerCache.loading = false;
+      return {};
+    }
+  };
+
+  const renderLivePreviewNow = async () => {
+    if (!pane || !sheetMount || pane.classList.contains("hidden")) return;
+    const val = (id) => (document.getElementById(id)?.value || "").trim();
+    const isInter = Boolean(document.getElementById("inv-supply-inter")?.checked);
+    const sameShip = Boolean(document.getElementById("inv-consignee-same")?.checked);
+    const invDateIso = val("inv-invoice-date");
+    if (dateLbl) dateLbl.textContent = invDateIso ? isoToDdmmyyyy(invDateIso) : "Draft";
+
+    const items = [];
     document.querySelectorAll("#items-tbody tr").forEach((tr) => {
-      const nm = (tr.querySelector(".inv-item-name")?.value || "").trim();
-      const qty = parseFloat(tr.querySelector(".inv-qty")?.value) || 0;
-      const per = (tr.querySelector(".inv-per")?.value || "").trim() || "Pcs";
+      const name = (tr.querySelector(".inv-item-name")?.value || "").trim();
+      const hsn = (tr.querySelector(".inv-hsn")?.value || "").trim();
+      const quantity = parseFloat(tr.querySelector(".inv-qty")?.value) || 0;
+      const per = (tr.querySelector(".inv-per")?.value || "").trim() || "Kgs";
       const rate = parseFloat(tr.querySelector(".inv-rate")?.value) || 0;
-      const amt = round2(qty * rate);
-      if (nm || amt > 0) rows.push({ nm: nm || "Unnamed item", qty, per, rate, amt });
+      const amount = round2(quantity * rate);
+      if (name || amount > 0) items.push({ name: name || "Item description", hsn, quantity, per, rate, amount });
     });
 
-    const sub = document.getElementById("tot-sub")?.textContent || "0.00";
-    const cgst = document.getElementById("tot-cgst")?.textContent || "0.00";
-    const sgst = document.getElementById("tot-sgst")?.textContent || "0.00";
-    const igst = document.getElementById("tot-igst")?.textContent || "0.00";
-    const total = document.getElementById("tot-total")?.textContent || "0.00";
-    const discPct = parseFloat(document.getElementById("inv-discount-pct")?.value || "0") || 0;
-    const discAmt = document.getElementById("tot-discount-amt")?.textContent || "−0.00";
+    const totals = (typeof invoiceFormApi?.recalcTotals === "function" ? invoiceFormApi.recalcTotals() : null) || {
+      subtotal: 0,
+      grossSubtotal: 0,
+      discountPercent: 0,
+      discountAmount: 0,
+      cgst: 0,
+      sgst: 0,
+      igst: 0,
+      cgstPercent: 2.5,
+      sgstPercent: 2.5,
+      igstPercent: 5,
+      roundOff: 0,
+      total: 0,
+    };
 
-    body.innerHTML = `
-      <div class="live-prev-party">
-        <strong>${escapeHtml(bName)}</strong>
-        ${bGstin ? `<div class="muted small">GSTIN: ${escapeHtml(bGstin)}</div>` : ""}
-        ${bState ? `<div class="muted small">${escapeHtml(bState)}</div>` : ""}
-        <div class="live-prev-pills">
-          <span class="live-prev-pill">${isInter ? "Inter-state · IGST" : "Intra-state · CGST+SGST"}</span>
-          <span class="live-prev-pill live-prev-pill--${escapeHtml(payStatus)}">${escapeHtml(payStatus.toUpperCase())}</span>
-        </div>
-      </div>
-      <div class="live-prev-items">
-        ${
-          rows.length
-            ? rows
-                .map(
-                  (r) => `<div class="live-prev-item-row">
-                    <div><strong>${escapeHtml(r.nm)}</strong><div class="muted small">${r.qty} ${escapeHtml(r.per)} × ₹${r.rate.toFixed(2)}</div></div>
-                    <span class="tabular-nums">₹${r.amt.toFixed(2)}</span>
-                  </div>`
-                )
-                .join("")
-            : '<p class="muted small">Add items in Step 2 to see line breakdown.</p>'
-        }
-      </div>
-      <div class="live-prev-totals">
-        ${discPct > 0 ? `<div class="totals-row"><span>Discount (${discPct}%)</span><span class="tabular-nums">${escapeHtml(discAmt)}</span></div>` : ""}
-        <div class="totals-row"><span>Taxable</span><span class="tabular-nums">₹${escapeHtml(sub)}</span></div>
-        ${
-          isInter
-            ? `<div class="totals-row"><span>IGST</span><span class="tabular-nums">₹${escapeHtml(igst)}</span></div>`
-            : `<div class="totals-row"><span>CGST</span><span class="tabular-nums">₹${escapeHtml(cgst)}</span></div>
-               <div class="totals-row"><span>SGST</span><span class="tabular-nums">₹${escapeHtml(sgst)}</span></div>`
-        }
-        <div class="totals-row strong"><span>Grand total</span><span class="tabular-nums">₹${escapeHtml(total)}</span></div>
-      </div>`;
+    const payStatus = val("inv-payment-status") || "unpaid";
+    const payMethod = val("inv-payment-method") || "credit_sale";
+    const partialPaid = parseFloat(val("inv-amount-paid-on-invoice")) || 0;
+    const paidAmt = payStatus === "paid" ? Number(totals.total) || 0 : payStatus === "partial" ? partialPaid : 0;
+
+    const seller = await ensureLiveSeller();
+    const draftPayload = {
+      invoiceDateIso: invDateIso,
+      customerName: val("inv-buyer-name") || "Buyer Name (live preview)",
+      buyerAddress: val("inv-buyer-address") || "Buyer address",
+      buyerPhone: val("inv-buyer-phone") || "—",
+      buyerGstin: val("inv-buyer-gstin"),
+      buyerStateName: val("inv-buyer-state"),
+      buyerStateCode: val("inv-buyer-state-code"),
+      buyerPan: val("inv-buyer-pan"),
+      placeOfSupply: val("inv-place-of-supply"),
+      buyerContact: val("inv-buyer-contact"),
+      buyerEmail: val("inv-buyer-email"),
+      consigneeSameAsBuyer: sameShip,
+      consigneeName: sameShip ? "" : val("inv-consignee-name"),
+      consigneeAddress: sameShip ? "" : val("inv-consignee-address"),
+      consigneeGstin: sameShip ? "" : val("inv-consignee-gstin"),
+      consigneeStateName: sameShip ? "" : val("inv-consignee-state"),
+      consigneeStateCode: sameShip ? "" : val("inv-consignee-state-code"),
+      consigneePhone: sameShip ? "" : val("inv-consignee-phone"),
+      consigneeEmail: sameShip ? "" : val("inv-consignee-email"),
+      ewayBillNo: val("inv-eway"),
+      deliveryNote: val("inv-delivery-note"),
+      paymentTerms: val("inv-payment-terms"),
+      referenceNo: val("inv-ref-no"),
+      referenceDate: isoToDdmmyyyy(val("inv-ref-date")),
+      otherReferences: val("inv-other-refs"),
+      buyerOrderNo: val("inv-buyer-order-no"),
+      buyerOrderDate: isoToDdmmyyyy(val("inv-buyer-order-date")),
+      dispatchDocNo: val("inv-dispatch-doc"),
+      deliveryNoteDate: isoToDdmmyyyy(val("inv-delivery-note-date")),
+      dispatchedThrough: val("inv-dispatch-through"),
+      destination: val("inv-destination"),
+      billOfLadingNo: val("inv-bol"),
+      billOfLadingDate: isoToDdmmyyyy(val("inv-bol-date")),
+      motorVehicleNo: val("inv-vehicle-no"),
+      termsOfDelivery: val("inv-terms-delivery"),
+      supplyType: isInter ? "inter" : "intra",
+      items: items.length ? items : [{ name: "Add items in Step 2…", hsn: "", quantity: 1, per: "Kgs", rate: 0, amount: 0 }],
+      grossSubtotal: totals.grossSubtotal ?? totals.subtotal,
+      discountPercent: totals.discountPercent ?? 0,
+      discountAmount: totals.discountAmount ?? 0,
+      subtotal: totals.subtotal ?? 0,
+      cgstPercent: totals.cgstPercent ?? 0,
+      sgstPercent: totals.sgstPercent ?? 0,
+      igstPercent: totals.igstPercent ?? 0,
+      cgst: totals.cgst ?? 0,
+      sgst: totals.sgst ?? 0,
+      igst: totals.igst ?? 0,
+      roundOff: totals.roundOff ?? 0,
+      total: totals.total ?? 0,
+      paymentStatus: payStatus,
+      paymentMethod: payMethod,
+      amountPaidOnInvoice: paidAmt,
+      previousBalanceSnapshot: 0,
+      currentBalanceSnapshot: round2((Number(totals.total) || 0) - paidAmt),
+      previousBalance: 0,
+      currentBalance: round2((Number(totals.total) || 0) - paidAmt),
+      invoiceNumber: editingInvoiceSnapshot?.invoiceNumber || "DRAFT / PREVIEW",
+      date: previewInvoiceDateFromPayload({ invoiceDateIso: invDateIso }),
+    };
+
+    const fullInv = mergeSellerIntoInvoicePayload(draftPayload, seller);
+    try {
+      sheetMount.innerHTML = "";
+      sheetMount.appendChild(renderInvoiceDocument(fullInv));
+      requestAnimationFrame(applyLiveScale);
+    } catch (ex) {
+      console.error("[live invoice preview]", ex);
+    }
+  };
+
+  const scheduleLivePreview = () => {
+    if (!pane || pane.classList.contains("hidden")) return;
+    clearTimeout(liveRenderTimer);
+    liveRenderTimer = setTimeout(() => {
+      renderLivePreviewNow();
+    }, 80);
+  };
+
+  const setLivePreviewOpen = (open) => {
+    if (!pane || !workspace || !liveBtn) return;
+    pane.classList.toggle("hidden", !open);
+    workspace.classList.toggle("is-live-preview", open);
+    liveBtn.setAttribute("aria-pressed", open ? "true" : "false");
+    liveBtn.classList.toggle("is-active", open);
+    liveBtn.textContent = open ? "Hide preview" : "Live preview";
+    if (open) {
+      liveSellerCache = { uid: null, data: null, loading: false };
+      renderLivePreviewNow();
+    }
   };
 
   if (liveBtn && workspace && pane && !liveBtn.dataset.bound) {
     liveBtn.dataset.bound = "1";
     liveBtn.addEventListener("click", () => {
-      const show = pane.classList.toggle("hidden");
-      const active = !show;
-      workspace.classList.toggle("is-live-preview", active);
-      liveBtn.setAttribute("aria-pressed", active ? "true" : "false");
-      liveBtn.classList.toggle("is-active", active);
-      if (active) renderLivePreview();
+      setLivePreviewOpen(pane.classList.contains("hidden"));
     });
-    window.addEventListener("eb-invoice-form-updated", renderLivePreview);
-    document.getElementById("form-invoice")?.addEventListener("input", renderLivePreview);
-    document.getElementById("form-invoice")?.addEventListener("change", renderLivePreview);
+    liveCloseBtn?.addEventListener("click", () => setLivePreviewOpen(false));
+    zoomWrap?.addEventListener("click", (e) => {
+      const btn = e.target.closest?.("[data-live-zoom]");
+      if (!btn) return;
+      liveZoomMode = btn.getAttribute("data-live-zoom") || "fit";
+      zoomWrap.querySelectorAll("[data-live-zoom]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      applyLiveScale();
+    });
+    if (typeof ResizeObserver !== "undefined" && stage) {
+      new ResizeObserver(() => applyLiveScale()).observe(stage);
+    }
+    document.getElementById("form-invoice")?.addEventListener("input", scheduleLivePreview);
+    document.getElementById("form-invoice")?.addEventListener("change", scheduleLivePreview);
+    window.addEventListener("eb-invoice-form-updated", scheduleLivePreview);
+    window.addEventListener("hashchange", () => {
+      if (!window.location.hash.startsWith("#/create")) setLivePreviewOpen(false);
+    });
   }
 }
 

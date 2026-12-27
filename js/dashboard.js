@@ -1394,6 +1394,75 @@ function openDashboardDetail(key, drill = null) {
         },
       },
     });
+  } else if (key === "collection-rate") {
+    const cr = a.collectionRate || { labels: [], rates: [] };
+    const th = getChartTheme();
+    modalChart = new Chart(inner, {
+      type: "bar",
+      data: {
+        labels: cr.labels,
+        datasets: [
+          {
+            label: "Collected %",
+            data: cr.rates,
+            backgroundColor: cr.rates.map((r) =>
+              r >= 80 ? palette[0] : r >= 50 ? palette[4] : palette[5]
+            ),
+            borderRadius: 4,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: th.tick, maxRotation: 45 }, grid: { display: false } },
+          y: { ticks: { color: th.tick, callback: (v) => `${v}%` }, grid: { color: th.grid }, beginAtZero: true, max: 100 },
+        },
+      },
+    });
+  } else if (key === "fy-compare") {
+    const fc = a.fyCompare;
+    const th = getChartTheme();
+    if (fc) {
+      modalChart = new Chart(inner, {
+        type: "line",
+        data: {
+          labels: fc.months,
+          datasets: [
+            {
+              label: `FY ${fc.curLabel}`,
+              data: fc.curVals,
+              borderColor: palette[0],
+              backgroundColor: "rgba(26, 95, 74, 0.14)",
+              fill: true,
+              tension: 0.3,
+              pointRadius: 3,
+              pointHoverRadius: 5,
+            },
+            {
+              label: `FY ${fc.prevLabel}`,
+              data: fc.prevVals,
+              borderColor: "#94a3b8",
+              borderDash: [5, 4],
+              fill: false,
+              tension: 0.3,
+              pointRadius: 2.5,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { color: th.text } } },
+          scales: {
+            x: { ticks: { color: th.tick }, grid: { display: false } },
+            y: { ticks: { color: th.tick }, grid: { color: th.grid }, beginAtZero: true },
+          },
+        },
+      });
+    }
   } else if (key === "customers") {
     const top = a.topCustomers.slice(0, 10);
     modalChart = new Chart(inner, {
