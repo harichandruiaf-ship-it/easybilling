@@ -317,14 +317,14 @@ function buildShipToStack(inv) {
     {
       name: inv.consigneeName,
       address: inv.consigneeAddress,
-      phone: nz(inv.consigneePhone) ? inv.consigneePhone : inv.buyerPhone,
-      contactExtra: inv.buyerContact,
-      gstin: inv.consigneeGstin || inv.buyerGstin,
-      pan: inv.buyerPan,
-      stateName: inv.consigneeStateName || inv.buyerStateName,
-      stateCode: inv.consigneeStateCode || inv.buyerStateCode,
-      placeOfSupply: inv.placeOfSupply,
-      email: nz(inv.consigneeEmail) ? inv.consigneeEmail : inv.buyerEmail,
+      phone: inv.consigneePhone || "",
+      contactExtra: "",
+      gstin: inv.consigneeGstin || "",
+      pan: inv.consigneePan || "",
+      stateName: inv.consigneeStateName || "",
+      stateCode: inv.consigneeStateCode || "",
+      placeOfSupply: inv.placeOfSupply || "",
+      email: inv.consigneeEmail || "",
     },
     { omitEmail: true }
   );
@@ -742,6 +742,7 @@ function buildBankBlock(inv) {
     ["A/C Number", inv.bankAccount],
     ["IFSC Code", inv.bankIfsc],
     ["Branch", inv.bankBranch],
+    ["UPI ID", inv.sellerUpiId],
   ].filter(([, v]) => nz(v));
 
   const rows = rowPairs

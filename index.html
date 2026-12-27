@@ -674,6 +674,8 @@
           <button type="button" class="btn btn-primary" id="report-generate">Generate report</button>
           <button type="button" class="btn btn-secondary" id="report-download-pdf">Download PDF</button>
           <button type="button" class="btn btn-secondary" id="report-download-csv">Download CSV</button>
+          <button type="button" class="btn btn-secondary" id="report-download-gstr1-json" title="GST Portal JSON structure (B2B, B2CL, B2CS, HSN)">GSTR-1 JSON</button>
+          <button type="button" class="btn btn-secondary" id="report-download-gstr1-csv" title="CA-ready GSTR-1 &amp; HSN summary CSV">GSTR-1 CSV</button>
         </div>
       </div>
 
@@ -908,6 +910,10 @@
           <label>
             IFSC
             <input type="text" id="set-bank-ifsc" maxlength="20" />
+          </label>
+          <label>
+            UPI ID (optional — for invoice payment links &amp; WhatsApp reminders)
+            <input type="text" id="set-upi-id" maxlength="100" placeholder="e.g. yourbusiness@okaxis" />
           </label>
           <label>
             Jurisdiction line (optional, footer)
@@ -1828,6 +1834,8 @@
         <button type="button" class="btn btn-danger" id="btn-invoice-delete" hidden>Delete invoice</button>
         <button type="button" class="btn btn-primary" id="btn-download-pdf">Download PDF</button>
         <button type="button" class="btn btn-secondary" id="btn-print">Print</button>
+        <a class="btn btn-secondary" id="btn-invoice-whatsapp" target="_blank" rel="noopener noreferrer" hidden>Share WhatsApp</a>
+        <a class="btn btn-secondary" id="btn-invoice-upi" hidden>Pay via UPI</a>
       </div>
       <p class="invoice-stamp-toggle-wrap no-print">
         <label class="invoice-stamp-toggle">
@@ -1841,6 +1849,7 @@
           <option value="">Standard (no label)</option>
           <option value="original">Original for Recipient</option>
           <option value="duplicate">Duplicate for Transporter</option>
+          <option value="triplicate">Triplicate for Supplier</option>
         </select>
       </p>
       <div id="invoice-print-root" class="invoice-print-outer"></div>
@@ -1868,7 +1877,7 @@
             GST invoicing, customer balances, payments, and reports for Indian small businesses — built for clear daily billing.
           </p>
           <p class="app-footer-meta muted small">
-            App version <span id="footer-app-version">1.0.0</span>
+            App version <span id="footer-app-version">1.2.0</span>
           </p>
         </div>
 

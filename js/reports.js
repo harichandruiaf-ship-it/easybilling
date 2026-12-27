@@ -10,6 +10,7 @@ import {
   formatInvoiceDate,
   round2,
 } from "./invoices.js";
+import { buildGstr1Payload, gstr1ToCsv } from "./gst-helpers.js";
 import {
   getPeriodBounds,
   filterInvoicesForReport,
@@ -223,6 +224,24 @@ function wireFiltersOnce() {
     } catch (ex) {
       console.error("[reports csv]", ex);
       showToast(ex?.message || "Could not download CSV.", { type: "error" });
+    }
+  });
+
+  document.getElementById("report-download-gstr1-json")?.addEventListener("click", () => {
+    try {
+      downloadGstr1("json");
+    } catch (ex) {
+      console.error("[reports gstr1 json]", ex);
+      showToast(ex?.message || "Could not export GSTR-1 JSON.", { type: "error" });
+    }
+  });
+
+  document.getElementById("report-download-gstr1-csv")?.addEventListener("click", () => {
+    try {
+      downloadGstr1("csv");
+    } catch (ex) {
+      console.error("[reports gstr1 csv]", ex);
+      showToast(ex?.message || "Could not export GSTR-1 CSV.", { type: "error" });
     }
   });
 
@@ -1033,6 +1052,36 @@ export async function mountReports(db, uid) {
     )}</p><p class="small muted">Try another date range or refresh the page.</p></div>`;
     showToast("Could not render report.", { type: "error" });
   }
+}
+
+function downloadGstr1(format) {
+  if (!lastExportState || !lastExportState.filteredRows?.length) {
+    showToast("Generate a report with invoices first.", { type: "error" });
+    return;
+  }
+  const s = lastExportState.range.start;
+  const fp = `${String(s.getMonth() + 1).padStart(2, "0")}${s.getFullYear()}`;
+  const gstr1 = buildGstr1Payload({
+    invoices: lastExportState.filteredRows,
+    sellerGstin: cacheSettings?.sellerGstin || "",
+    filingPeriod: fp,
+  });
+  const suffix = `${localYmd(lastExportState.range.start)}--${localYmd(lastExportState.range.end)}`;
+  const isJson = format === "json";
+  const content = isJson ? JSON.stringify(gstr1, null, 2) : gstr1ToCsv(gstr1);
+  const mime = isJson ? "application/json;charset=utf-8" : "text/csv;charset=utf-8";
+  const ext = isJson ? "json" : "csv";
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = `gstr1-${suffix}.${ext}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(
+    `GSTR-1 ${ext.toUpperCase()} exported (${gstr1.summary.invoiceCount} inv, tax ₹${gstr1.summary.totalTax.toFixed(2)}).`,
+    { type: "success" }
+  );
 }
 
 export function clearReportsCaches() {

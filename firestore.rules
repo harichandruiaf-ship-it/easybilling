@@ -72,6 +72,17 @@ service cloud.firestore {
       allow delete: if isOwnerResource();
     }
 
+    match /items/{itemId} {
+      allow read: if isOwnerResource();
+      allow create: if isOwnerCreate()
+        && request.resource.data.rate is number
+        && request.resource.data.rate >= 0;
+      allow update: if isOwnerUpdateImmutableUser()
+        && request.resource.data.rate is number
+        && request.resource.data.rate >= 0;
+      allow delete: if isOwnerResource();
+    }
+
     // Immutable archive written when an invoice is deleted
     match /deletedInvoices/{docId} {
       allow read: if isOwnerResource();

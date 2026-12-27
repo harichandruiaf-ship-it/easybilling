@@ -45,6 +45,12 @@ import {
 import { paginateSlice, mountPaginationBar } from "./pagination.js";
 import { initInvoiceForm, isValidGstinOptional, isValidPanOptional } from "./invoice-form.js";
 import {
+  stateFromGstin,
+  buildUpiUri,
+  buildWhatsAppInvoiceShareUrl,
+  isValidUpiId,
+} from "./gst-helpers.js";
+import {
   renderInvoiceDocument,
   printInvoice,
   prepareInvoiceStampImagesForPdf,
@@ -1457,6 +1463,16 @@ function setupAuthForm() {
     }
   });
 
+  const gstinInput = document.getElementById("set-gstin");
+  gstinInput?.addEventListener("blur", () => {
+    const st = stateFromGstin(gstinInput.value);
+    if (!st) return;
+    const sn = document.getElementById("set-state-name");
+    const sc = document.getElementById("set-state-code");
+    if (sn && !sn.value.trim()) sn.value = st.name;
+    if (sc && !sc.value.trim()) sc.value = st.code;
+  });
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     err.textContent = "";
@@ -1572,6 +1588,7 @@ const SETTINGS_FIELDS = [
   "set-bank-branch",
   "set-bank-account",
   "set-bank-ifsc",
+  "set-upi-id",
   "set-jurisdiction",
   "set-terms",
 ];
@@ -1679,6 +1696,7 @@ async function fillSettingsForm() {
   setVal("set-bank-branch", s.bankBranch);
   setVal("set-bank-account", s.bankAccount);
   setVal("set-bank-ifsc", s.bankIfsc);
+  setVal("set-upi-id", s.sellerUpiId);
   setVal("set-jurisdiction", s.jurisdictionFooter);
   setVal("set-terms", s.invoiceTerms);
   setBrandBusinessName(s.sellerName, { uid: currentUser.uid });
@@ -1751,6 +1769,16 @@ function setupSettingsForm() {
   document.getElementById("btn-settings-cancel-top")?.addEventListener("click", () => {
     void cancelSettingsEdit();
   });
+  const gstinInput = document.getElementById("set-gstin");
+  gstinInput?.addEventListener("blur", () => {
+    const st = stateFromGstin(gstinInput.value);
+    if (!st) return;
+    const sn = document.getElementById("set-state-name");
+    const sc = document.getElementById("set-state-code");
+    if (sn && !sn.value.trim()) sn.value = st.name;
+    if (sc && !sc.value.trim()) sc.value = st.code;
+  });
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!settingsEditMode) return;
@@ -1778,6 +1806,11 @@ function setupSettingsForm() {
     }
     if (!isValidPanOptional(sellerPan)) {
       showValidationToast("Enter a valid 10-character PAN (or leave blank).", { errEl });
+      return;
+    }
+    const sellerUpiId = String(document.getElementById("set-upi-id")?.value || "").trim();
+    if (sellerUpiId && !isValidUpiId(sellerUpiId)) {
+      showValidationToast("Enter a valid UPI ID (e.g. business@okaxis) or leave blank.", { errEl });
       return;
     }
     if (Number.isNaN(cgst) || cgst < 0 || cgst > 100 || Number.isNaN(sgst) || sgst < 0 || sgst > 100) {
@@ -1821,6 +1854,7 @@ function setupSettingsForm() {
         bankBranch: document.getElementById("set-bank-branch").value.trim(),
         bankAccount: document.getElementById("set-bank-account").value.trim(),
         bankIfsc: document.getElementById("set-bank-ifsc").value.trim(),
+        sellerUpiId,
         invoiceTerms: document.getElementById("set-terms").value.trim(),
         jurisdictionFooter: document.getElementById("set-jurisdiction").value.trim(),
           }),
@@ -1900,6 +1934,7 @@ function mergeSellerIntoInvoicePayload(payload, seller) {
     accountHolderName: seller.accountHolderName || "",
     bankAccount: seller.bankAccount || "",
     bankIfsc: seller.bankIfsc || "",
+    sellerUpiId: seller.sellerUpiId || "",
     invoiceTerms: seller.invoiceTerms || "",
     jurisdictionFooter: seller.jurisdictionFooter || "",
   };
@@ -2879,6 +2914,16 @@ function setupCustomerPaymentModal() {
     }
   });
 
+  const gstinInput = document.getElementById("set-gstin");
+  gstinInput?.addEventListener("blur", () => {
+    const st = stateFromGstin(gstinInput.value);
+    if (!st) return;
+    const sn = document.getElementById("set-state-name");
+    const sc = document.getElementById("set-state-code");
+    if (sn && !sn.value.trim()) sn.value = st.name;
+    if (sc && !sc.value.trim()) sc.value = st.code;
+  });
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const errEl = document.getElementById("customer-payment-error");
@@ -2962,6 +3007,16 @@ function setupCustomerEditModal() {
   });
   backdrop?.addEventListener("click", () => {
     closeCustomerEditModal();
+  });
+
+  const gstinInput = document.getElementById("set-gstin");
+  gstinInput?.addEventListener("blur", () => {
+    const st = stateFromGstin(gstinInput.value);
+    if (!st) return;
+    const sn = document.getElementById("set-state-name");
+    const sc = document.getElementById("set-state-code");
+    if (sn && !sn.value.trim()) sn.value = st.name;
+    if (sc && !sc.value.trim()) sc.value = st.code;
   });
 
   form.addEventListener("submit", async (e) => {
@@ -4548,6 +4603,7 @@ async function renderInvoicePage(id) {
     const v = sel.value;
     if (v === "original") return "Original for Recipient";
     if (v === "duplicate") return "Duplicate for Transporter";
+    if (v === "triplicate") return "Triplicate for Supplier";
     return "";
   }
 
@@ -4581,6 +4637,42 @@ async function renderInvoicePage(id) {
   if (invTitleEl) {
     const num = inv.invoiceNumber || id;
     invTitleEl.textContent = num ? `GST invoice · ${num}` : "GST invoice";
+  }
+
+  const waBtn = document.getElementById("btn-invoice-whatsapp");
+  const upiBtn = document.getElementById("btn-invoice-upi");
+  const invTot = round2(Number(inv.total) || 0);
+  const invPaid = round2(Number(inv.amountPaidOnInvoice) || 0);
+  const invDue = round2(Math.max(0, invTot - invPaid));
+  if (waBtn) {
+    waBtn.href = buildWhatsAppInvoiceShareUrl({
+      phone: inv.buyerPhone || "",
+      customerName: inv.customerName || "",
+      businessName: inv.sellerName || "",
+      invoiceNumber: inv.invoiceNumber || id,
+      invoiceDate: formatInvoiceDate(inv.date),
+      total: invTot,
+      balanceDue: invDue,
+      upiId: inv.sellerUpiId || "",
+    });
+    waBtn.hidden = false;
+  }
+  if (upiBtn) {
+    const uri =
+      invDue > 0.005
+        ? buildUpiUri({
+            upiId: inv.sellerUpiId || "",
+            payeeName: inv.sellerName || "",
+            amount: invDue,
+            note: `Invoice ${inv.invoiceNumber || id}`,
+          })
+        : "";
+    if (uri) {
+      upiBtn.href = uri;
+      upiBtn.hidden = false;
+    } else {
+      upiBtn.hidden = true;
+    }
   }
 
   const dl = document.getElementById("btn-download-pdf");
@@ -4673,6 +4765,7 @@ async function renderDeletedInvoicePage(archiveId) {
     const v = sel.value;
     if (v === "original") return "Original for Recipient";
     if (v === "duplicate") return "Duplicate for Transporter";
+    if (v === "triplicate") return "Triplicate for Supplier";
     return "";
   }
 

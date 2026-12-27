@@ -1,0 +1,98 @@
+# Changelog — Easy Billing
+
+All notable changes to **Easy Billing** are documented in this file.  
+Versioning follows [Semantic Versioning](https://semver.org/):
+- **MAJOR (`X.0.0`)** — Breaking architectural/schema migrations
+- **MINOR (`x.Y.0`)** — New features, major enhancements, or security/UX milestones
+- **PATCH (`x.y.Z`)** — Bug fixes, small tweaks, config, or docs updates
+
+Each entry lists **what changed** and the **exact files** included in that commit.  
+*(Rule enforced by [.agents/rules/changelog-and-versioning.md](.agents/rules/changelog-and-versioning.md) and [AGENTS.md](AGENTS.md).)*
+
+---
+
+## [1.2.0] — 2026-12-27 *(Phase 2: GST Helpers, UPI Links, WhatsApp Share & GSTR-1 Export)*
+
+**Added**
+- `js/gst-helpers.js` — Indian GST state/UT code table (`01`–`38`), `isValidGstin`, `stateFromGstin`, `isValidUpiId`, `normalizeIndianPhone`, `buildUpiUri`, `buildWhatsAppInvoiceShareUrl` (never sends `"Balance Due"` text for paid invoices), `buildGstr1Payload` (B2B, B2CL, B2CS, HSN summary, Doc Issue summary), and `gstr1ToCsv` (UTF-8 BOM + CSV formula injection guard).
+- `js/items.js` — Reusable product/service catalog CRUD (`listItems`, `addItem`, `updateItem`, `archiveItem`, `deleteItem`) backed by Firestore `items` collection.
+- `tests/gst-helpers.test.mjs` — Unit tests for GST state lookup, UPI deep links, WhatsApp share URLs, and GSTR-1 grouping + CSV export (17/17 tests passing).
+- Seller **UPI ID** setting (`#set-upi-id`) with validation, printed inside invoice bank details, and used for live payment links.
+- Automatic seller **State Name & State Code** fill on GSTIN blur in Settings.
+- **Share WhatsApp** and **Pay via UPI** (`upi://pay?...`) actions on Invoice View (`#view-invoice`).
+- **Triplicate for Supplier** copy label (CGST Rule 48(1)) in Invoice View.
+- **GSTR-1 JSON** and **GSTR-1 CSV** export buttons in Reports (`#view-reports`).
+- `items` collection security rules in `firestore.rules` (immutable `userId`, non-negative `rate`).
+- Repo-wide versioning & changelog rule (`.agents/rules/changelog-and-versioning.md`, `AGENTS.md`, `CHANGELOG.md`).
+
+**Fixed**
+- Ship-To (`buildShipToStack` in `js/invoice-pdf.js`) no longer leaks buyer GSTIN, PAN, phone, email, or state when consignee details differ and are left blank.
+
+**Changed**
+- Pre-cached `./js/gst-helpers.js` and `./js/items.js` in `sw.js` and bumped `CACHE_NAME` to `easy-billing-v38`.
+- Synced app version to `1.2.0` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Added: `.agents/rules/changelog-and-versioning.md`, `AGENTS.md`, `CHANGELOG.md`, `js/gst-helpers.js`, `js/items.js`, `tests/gst-helpers.test.mjs`
+- Modified: `firestore.rules`, `index.html`, `js/app.js`, `js/app-version.js`, `js/auth.js`, `js/invoice-pdf.js`, `js/reports.js`, `package.json`, `sw.js`
+
+---
+
+## [1.1.0] — 2026-12-27 *(Commit `ea99919` — Phase 0 & 1: Critical Billing/Security Fixes, Google Sign-In, Dark Mode & Mobile Polish)*
+
+**Added**
+- **Google Sign-In** (`GoogleAuthProvider`, popup with `signInWithRedirect` fallback and `completeGoogleRedirectIfAny`), real **"Remember me"** persistence (`browserLocalPersistence` vs `browserSessionPersistence`), and friendly Auth error mapping.
+- **Dark Mode** with FOUC-free inline hydration, header toggle button, and light-mode override for printed invoices.
+- **Sticky mobile bottom nav bar** (`≤640px`: Home, Invoices, + New, Parties, More), `viewport-fit=cover`, `apple-touch-icon`, `env(safe-area-inset-*)`, and skip-to-content link.
+- `Alt+N` keyboard shortcut (new invoice) and `role="combobox"` / `aria-activedescendant` / `aria-selected` on global search.
+- `tests/number-to-words-in.test.mjs` and expanded `tests/invoice-math.test.mjs` (13/13 tests passing).
+- Hosting security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `HSTS`) and `firestore.indexes.json` registration in `firebase.json`.
+
+**Fixed**
+- Payment revocation & editing delta corruption (and deleted-invoice crashes) in `js/payments.js`; parallelized transaction reads; lowered `MAX_INVOICES_TO_ALLOCATE` from `2000` to `400`.
+- GST/HSN premature whole-rupee rounding distortion, symmetric `round2`, `igstPercent` float drift, printed **Round Off** row, and mixed-unit quantity summing bug.
+- Customer advance-credit wipe on `deleteInvoice`, discarded edited `invoiceDateIso` in `updateInvoice`, `partial` status normalization, and `skippedLedger: true` marker in `deleteInvoiceDocumentOnly`.
+- `amountToWordsIn` edge cases (`Infinity`, `NaN`, `1.005`, `>= 100 Crore`).
+- DOM XSS vector in `js/invoice-form.js` row builder; CSV formula injection + UTF-8 BOM in `js/reports.js`.
+- Dead Dashboard Quick Order modal buttons (`ensureDashboardQuickOrderModalWired()` now called); stale cross-user caches cleared on sign-out (`clearAllUserCaches()`).
+- Seller validation executed *before* creating/updating customers; deleted archive rows excluded from bulk ZIP export.
+- `confirm-dialog.js` `Enter` key confirming when `Cancel` is focused; focus trap, focus restoration, and body scroll lock.
+- Token-based loading overlay (`js/loading.js`), `assertive` error toasts (`js/toast.js`), `aria-hidden` carousel tablist fix.
+- `reports-analytics.js` customer-filtered `outstanding` KPI, fallback IGST fields, and 120-month bucket cap; `reports.js` auto-refresh on filters and ASCII `...` truncation; `dashboard.js` chart resize hook and IGST detail title.
+- Deferred `URL.revokeObjectURL()` by 1s; whitespace trimming in history amount filters; preserved `sellerSubtitle` and added GSTIN/PAN validation in Settings.
+- Mobile horizontal overflow on `#view-invoice`, print `break-inside: avoid`, `2.47:1` → `>5.2:1` login placeholder contrast, ≥44px mobile touch targets, readable `#items-table` mobile inputs, global `prefers-reduced-motion`, and square `192×192` / `512×512` PWA icons.
+- `firestore.rules` immutable `userId` on `update`, document size guards, non-negative invoice `total`, disabled hard deletes on `users`/`meta`/`moneyTransactions`/`deletedInvoices`, and explicit catch-all deny.
+- `sw.js` precache missing `./js/payment-fifo.js` and `./assets/stamp.svg`, network-first HTML & `firebase-config.js`, bumped to `easy-billing-v37`.
+
+**Files**
+- `css/app.css`, `firebase.json`, `firestore.rules`, `icons/icon-192.png`, `icons/icon-512.png`, `index.html`, `js/app.js`, `js/auth.js`, `js/confirm-dialog.js`, `js/dashboard.js`, `js/global-search.js`, `js/invoice-form.js`, `js/invoice-math.js`, `js/invoice-pdf.js`, `js/invoices.js`, `js/loading.js`, `js/number-to-words-in.js`, `js/payment-fifo.js`, `js/payments.js`, `js/reports-analytics.js`, `js/reports.js`, `js/toast.js`, `package.json`, `sw.js`, `tests/invoice-math.test.mjs`, `tests/number-to-words-in.test.mjs`
+
+---
+
+## [1.0.2] — 2026-12-26 *(Commit `c0978ef` — Switch Firebase project config to `easybilling-dev`)*
+
+**Changed**
+- Switched default Firebase project and web config from `easy-billing-5ca31` to `easybilling-dev`.
+
+**Files**
+- `.firebaserc`, `firebase-config.js`
+
+---
+
+## [1.0.1] — 2026-12-26 *(Commit `7d2c6a3` — Production readiness & dynamic business branding)*
+
+**Changed**
+- Removed dev account reset utility, added dynamic business branding, read-only Settings mode with save confirmations, and bumped service worker cache to `easy-billing-v35`.
+
+**Files**
+- `css/app.css`, `index.html`, `js/app.js`, `js/dashboard.js`, `js/dev-account-reset.js` *(deleted)*, `js/docs-pages.js`, `js/reports.js`, `manifest.json`, `sw.js`
+
+---
+
+## [1.0.0] — Baseline *(Commit `775ccc0` — Sidebar refactor, confirm dialogs, docs & global search)*
+
+**Added / Changed**
+- Refactored sidebar layout, added confirmation dialogs, in-app docs pages, global search, info tooltips, and `scripts/dev-server.mjs`.
+
+**Files**
+- `css/app.css`, `index.html`, `js/app.js`, `js/confirm-dialog.js`, `js/dashboard.js`, `js/dev-account-reset.js`, `js/docs-pages.js`, `js/global-search.js`, `js/info-tip.js`, `js/invoice-form.js`, `package.json`, `scripts/dev-server.mjs`, `sw.js`
