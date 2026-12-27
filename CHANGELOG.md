@@ -11,6 +11,24 @@ Each entry lists **what changed** and the **exact files** included in that commi
 
 ---
 
+## [2.4.2] — 2026-12-27 *(Customer Directory Redesign: Summary KPI Strip & Sleek Single-Row Cards)*
+
+**Fixed / Redesigned**
+- **Removed conflicting `#customers-list .customer-card { flex-direction: column; }` CSS specificity clash** left over from `v2.4.0` that prevented single-row horizontal customer cards from rendering properly.
+- **Redesigned Customer Directory Cards (`js/app.js`, `css/app.css`):**
+  - Clean single-row horizontal layout on desktop: **42px rounded avatar**, bold **Name**, **GSTIN monospace pill**, **invoice count chip**, crisp **phone & address icons**, semantic **Balance chip** (`Receivable` / `Advance credit` / `Settled`), soft-emerald **`+ Invoice`**, **`Invoices`**, **`Record receipt`**, and sleek square **Edit / Delete SVG icon buttons**.
+  - Added subtle hover elevation & emerald border highlight across light and dark modes; cleanly stacks with 40px touch buttons on mobile/tablet.
+- **Customer Directory Summary KPI strip (`index.html`, `js/app.js`, `css/app.css`):** Added 4 live overview cards above the list (`Total customers`, `Pending parties`, `Total receivable`, `Advance credits`).
+
+**Changed**
+- Bumped `sw.js` `CACHE_NAME` to `easy-billing-v52`.
+- Synced app version to `2.4.2` across `js/app-version.js`, `package.json`, and `index.html`.
+
+**Files**
+- Modified: `CHANGELOG.md`, `css/app.css`, `index.html`, `js/app.js`, `js/app-version.js`, `package.json`, `sw.js`
+
+---
+
 ## [2.4.1] — 2026-12-27 *(Single-Row Customer Cards, Aligned Toolbars, Custom Brand Loader & Working Reports Info Popovers)*
 
 **Fixed**

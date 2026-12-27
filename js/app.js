@@ -3655,6 +3655,39 @@ function renderCustomersListFromCache() {
     customersListPageIndex = 0;
   }
   const rows = sortCustomerRows(all.filter((row) => matchesSearchTokens(customerSearchBlob(row), q)));
+  const summaryEl = document.getElementById("customers-summary-strip");
+  if (summaryEl) {
+    let dueCount = 0;
+    let totalDue = 0;
+    let totalAdv = 0;
+    for (const r of all) {
+      const ob = round2(Number(r.outstandingBalance) || 0);
+      if (ob > 0) {
+        dueCount += 1;
+        totalDue = round2(totalDue + ob);
+      } else if (ob < 0) {
+        totalAdv = round2(totalAdv + Math.abs(ob));
+      }
+    }
+    summaryEl.classList.remove("hidden");
+    summaryEl.innerHTML = `
+      <div class="cust-stat-card">
+        <span class="cust-stat-label">Total customers</span>
+        <strong class="cust-stat-value tabular-nums">${all.length}</strong>
+      </div>
+      <div class="cust-stat-card${dueCount > 0 ? " is-warn" : ""}">
+        <span class="cust-stat-label">Pending parties</span>
+        <strong class="cust-stat-value tabular-nums">${dueCount}</strong>
+      </div>
+      <div class="cust-stat-card${totalDue > 0 ? " is-due" : ""}">
+        <span class="cust-stat-label">Total receivable</span>
+        <strong class="cust-stat-value tabular-nums">₹ ${totalDue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+      </div>
+      <div class="cust-stat-card${totalAdv > 0 ? " is-adv" : ""}">
+        <span class="cust-stat-label">Advance credits</span>
+        <strong class="cust-stat-value tabular-nums">₹ ${totalAdv.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+      </div>`;
+  }
   if (!rows.length) {
     emptyEl.hidden = false;
     tableWrap?.classList.add("hidden");
@@ -3713,36 +3746,64 @@ function renderCustomersListFromCache() {
     listEl.classList.remove("hidden");
     for (const row of pag.slice) {
       const li = document.createElement("li");
-      li.className = "customer-row";
-      const phone = escapeHtml(row.phone || "");
-      const addr = escapeHtml((row.address || "").slice(0, 80));
+      li.className = "cust-dir-item";
+      const rawPhone = String(row.phone || "").trim();
+      const rawAddr = String(row.address || "").trim();
       const ob = round2(Number(row.outstandingBalance) || 0);
       const custName = row.name || "";
-      const custInitials = escapeHtml(getInitials(custName, row.phone || ""));
+      const custInitials = escapeHtml(getInitials(custName, rawPhone));
       const custBg = pickAvatarColor(row.id || custName);
       const gstBadge = row.gstin ? `<span class="cust-gstin-pill">${escapeHtml(row.gstin)}</span>` : "";
-      li.innerHTML = `<div class="customer-card customer-card--fullrow">
-        <div class="customer-card-left">
-          <span class="eb-avatar eb-avatar--md" style="background:${custBg}" aria-hidden="true">${custInitials}</span>
-          <div class="customer-card-title-wrap">
-            <strong><a href="#/create?customer=${encodeURIComponent(row.id)}" class="customer-name-link">${escapeHtml(custName)}</a></strong>
-            <div class="meta">${phone}${phone && addr ? " · " : ""}${addr}${(row.address || "").length > 80 ? "…" : ""} ${gstBadge}</div>
+      const invCount = (customerInvoicesByCustomerIdCache.get(row.id) || []).length;
+      const statusClass = ob > 0 ? "is-due" : ob < 0 ? "is-adv" : "is-settled";
+      const statusText =
+        ob > 0
+          ? `₹ ${ob.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+          : ob < 0
+            ? `−₹ ${Math.abs(ob).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            : "Settled";
+      const statusSub = ob > 0 ? "Receivable" : ob < 0 ? "Advance credit" : "No dues";
+      li.innerHTML = `<article class="cust-dir-card">
+        <div class="cust-dir-identity">
+          <span class="eb-avatar eb-avatar--md cust-dir-avatar" style="background:${custBg}" aria-hidden="true">${custInitials}</span>
+          <div class="cust-dir-info">
+            <div class="cust-dir-name-row">
+              <a href="#/create?customer=${encodeURIComponent(row.id)}" class="cust-dir-name">${escapeHtml(custName)}</a>
+              ${gstBadge}
+              <span class="cust-dir-inv-chip tabular-nums">${invCount} ${invCount === 1 ? "invoice" : "invoices"}</span>
+            </div>
+            <div class="cust-dir-meta">
+              ${
+                rawPhone
+                  ? `<span class="cust-dir-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>${escapeHtml(rawPhone)}</span>`
+                  : ""
+              }
+              ${
+                rawAddr
+                  ? `<span class="cust-dir-meta-item cust-dir-meta-addr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>${escapeHtml(rawAddr.length > 72 ? rawAddr.slice(0, 72) + "…" : rawAddr)}</span>`
+                  : ""
+              }
+            </div>
           </div>
         </div>
-        <div class="customer-card-right">
-          <div class="customer-outstanding-pill ${ob > 0 ? "is-due" : ob < 0 ? "is-adv" : ""}">
-            <span class="customer-outstanding-label">Outstanding</span>
-            <strong class="customer-outstanding-value tabular-nums">₹ ${ob.toFixed(2)}</strong>
+        <div class="cust-dir-right">
+          <div class="cust-dir-balance ${statusClass}">
+            <span class="cust-dir-balance-label">${statusSub}</span>
+            <strong class="cust-dir-balance-amt tabular-nums">${statusText}</strong>
           </div>
-          <div class="btn-row customer-card-actions">
-            <a class="btn btn-secondary btn-small" href="#/create?customer=${encodeURIComponent(row.id)}">+ Invoice</a>
-            <button type="button" class="btn btn-secondary btn-small btn-show-customer-invoices" data-id="${escapeHtml(row.id)}" data-name="${escapeHtml(custName)}">Show invoices</button>
-            <button type="button" class="btn btn-secondary btn-small btn-pay-customer" data-id="${escapeHtml(row.id)}" title="Record payment received from this customer">Record receipt</button>
-            <button type="button" class="btn btn-secondary btn-small btn-edit-customer" data-id="${escapeHtml(row.id)}">Edit</button>
-            <button type="button" class="btn btn-ghost btn-small btn-del-customer" data-id="${escapeHtml(row.id)}">Delete</button>
+          <div class="cust-dir-actions">
+            <a class="cust-dir-btn cust-dir-btn--primary" href="#/create?customer=${encodeURIComponent(row.id)}" title="Create GST invoice for ${escapeHtml(custName)}">+ Invoice</a>
+            <button type="button" class="cust-dir-btn btn-show-customer-invoices" data-id="${escapeHtml(row.id)}" data-name="${escapeHtml(custName)}">Invoices</button>
+            <button type="button" class="cust-dir-btn btn-pay-customer" data-id="${escapeHtml(row.id)}" title="Record payment received from this customer">Record receipt</button>
+            <button type="button" class="cust-dir-icon-btn btn-edit-customer" data-id="${escapeHtml(row.id)}" aria-label="Edit ${escapeHtml(custName)}" title="Edit customer">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button type="button" class="cust-dir-icon-btn cust-dir-icon-btn--danger btn-del-customer" data-id="${escapeHtml(row.id)}" aria-label="Delete ${escapeHtml(custName)}" title="Delete customer">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </button>
           </div>
         </div>
-      </div>`;
+      </article>`;
       listEl.appendChild(li);
     }
     bindCustomerActionButtons(listEl);
